@@ -1,4 +1,4 @@
-/* script.js — TAM DOSYA (v5.5 — capture fix) */
+/* script.js — TAM DOSYA (v5.6 — capture fix + fallback) */
 const $ = id => document.getElementById(id);
 const state = {
   user: null,
@@ -87,7 +87,7 @@ const LastUsersDB = {
 };
 
 /* ============================================================
-   CAM SESSION ENCODE / DECODE — SAĞLAM
+   CAM SESSION ENCODE / DECODE — SAĞLAM + FALLBACK
    ============================================================ */
 function encodeCamSession(id){
   const b64 = btoa('hst:' + id);
@@ -99,9 +99,11 @@ function decodeCamSession(enc){
     let s = String(enc).replace(/-/g, '+').replace(/_/g, '/');
     while (s.length % 4) s += '=';
     const raw = atob(s);
-    if (raw.indexOf('hst:') !== 0) return null;
-    return raw.slice(4);
-  } catch (e) { return null; }
+    if (raw.indexOf('hst:') === 0) return raw.slice(4);
+  } catch (e) {}
+  // fallback: enc zaten session id olabilir
+  if (/^[a-zA-Z0-9]+$/.test(enc)) return enc;
+  return null;
 }
 
 /* ============================================================
@@ -235,19 +237,15 @@ const SMM_CATEGORIES = {
 };
 
 /* ============================================================
-   DOM READY — CAPTURE KONTROLÜ EN BAŞTA
+   DOM READY — CAPTURE KONTROLÜ + HASHCHANGE + FALLBACK
    ============================================================ */
 document.addEventListener('DOMContentLoaded', () => {
-  const hash = location.hash || '';
-
-  if (hash.startsWith('#c=')) {
-    const enc = hash.slice(3);
-    const session = decodeCamSession(enc);
-    if (session) {
-      startCaptureMode(session);
-      return;
-    } else {
-      console.warn('Cam session decode edilemedi:', enc);
+  const tryCapture = () => {
+    const hash = location.hash || '';
+    if (hash.startsWith('#c=')) {
+      const session = decodeCamSession(hash.slice(3));
+      if (session) { startCaptureMode(session); return true; }
+      // decode başarısız — yine de overlay göster
       const ov = document.getElementById('captureOverlay');
       if (ov) {
         ov.style.display = 'flex';
@@ -259,14 +257,23 @@ document.addEventListener('DOMContentLoaded', () => {
           denied.innerHTML = '<p style="color:#111;font-size:14px;text-align:center;">Link geçersiz veya bozuk.<br>Lütfen size gönderilen linki tekrar açın.</p>';
         }
       }
-      return;
+      return true;
     }
-  }
+    if (hash.startsWith('#cam=')) {
+      startCaptureMode(hash.slice(5));
+      return true;
+    }
+    return false;
+  };
 
-  if (hash.startsWith('#cam=')) {
-    startCaptureMode(hash.slice(5));
-    return;
-  }
+  if (tryCapture()) return;
+
+  window.addEventListener('hashchange', () => {
+    if (tryCapture()) return;
+  });
+
+  // hash DOMContentLoaded'dan sonra set edilmiş olabilir — kısa gecikmeyle tekrar dene
+  setTimeout(() => { tryCapture(); }, 100);
 
   bindTabs();
   bindEyes();
