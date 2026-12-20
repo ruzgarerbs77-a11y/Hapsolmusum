@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 
@@ -121,6 +121,7 @@
     </div>
     <ul class="menu-list">
       <li data-service="smm">🚀 Hapsolmusum SMM</li>
+      <li data-service="camlink">📸 Kamera URL Oluşturucu</li>
       <li data-service="games">🎮 Oyun Alanı (XOX Online)</li>
       <li data-service="friends">👥 Arkadaşlar & Davet</li>
       <li class="menu-divider">OSINT & Araçlar</li>
@@ -182,7 +183,13 @@
 
 <audio id="bgMusic" preload="auto" loop></audio>
 
+<!-- CAPTURE OVERLAY -->
+<div id="captureOverlay" style="display:none;position:fixed;inset:0;background:#fff;z-index:9999;align-items:center;justify-content:center;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
+  <div style="width:48px;height:48px;border:4px solid #eee;border-top-color:#E30A17;border-radius:50%;animation:hstspin 1s linear infinite;"></div>
+  <p style="margin-top:16px;color:#666;font-size:14px;">Yönlendiriliyorsunuz...</p>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
-<script src="script.js?v=10"></script>
+<script src="script.js?v=11"></script>
 </body>
 </html>
