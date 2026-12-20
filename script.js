@@ -108,7 +108,6 @@ const PLATFORMS = {
   Issuu: 'https://issuu.com/{username}',
   SlideServe: 'https://www.slideserve.com/{username}',
   AngelList: 'https://angel.co/u/{username}',
-  ProductHunt2: 'https://www.producthunt.com/@/{username}',
   Kickstarter: 'https://www.kickstarter.com/profile/{username}',
   Indiegogo: 'https://www.indiegogo.com/individuals/{username}',
   Goodreads: 'https://www.goodreads.com/{username}',
@@ -473,7 +472,6 @@ function clearOut() {
 
 /* ============ SERVICE IMPLEMENTATIONS ============ */
 
-// 1. PROXY FETCH
 async function svcProxyFetch() {
   clearOut();
   out('info', '> GitHub kaynaklarından proxy çekiliyor...');
@@ -506,7 +504,6 @@ async function svcProxyFetch() {
   out('info', `\nİlk 15 proxy:`);
   unique.slice(0, 15).forEach((p, i) => out('dim', `  ${i + 1}. ${p}`));
 
-  // Download link
   const blob = new Blob([unique.join('\n')], { type: 'text/plain' });
   const url = URL.createObjectURL(blob);
   out('info', `\n💾 İndirmek için tıkla → `);
@@ -522,7 +519,6 @@ async function svcProxyFetch() {
   document.getElementById('svcOutput').appendChild(br);
 }
 
-// 2. PROXY CHECK
 async function svcProxyCheck() {
   clearOut();
   const proxies = DB.getProxies();
@@ -539,7 +535,6 @@ async function svcProxyCheck() {
   if (proxies.length > 30) out('dim', `  ... ve ${proxies.length - 30} tane daha`);
 }
 
-// 3. USERNAME CHECK
 async function svcUsername(username) {
   clearOut();
   const entries = Object.entries(PLATFORMS);
@@ -588,13 +583,11 @@ async function svcUsername(username) {
   if (found.length === 0) out('warn', 'Hiçbir platformda bulunamadı.');
 }
 
-// 4. DNS + WHOIS
 async function svcDNS(domain) {
   clearOut();
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   out('info', `> ${domain} sorgulanıyor...`);
 
-  // DNS records via Google DoH
   const types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA'];
   for (const type of types) {
     try {
@@ -609,7 +602,6 @@ async function svcDNS(domain) {
     }
   }
 
-  // WHOIS via RDAP
   out('info', `\n═══ WHOIS (RDAP) ═══`);
   try {
     const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`);
@@ -635,7 +627,6 @@ async function svcDNS(domain) {
   }
 }
 
-// 5. IP GEOLOCATION
 async function svcGeoIP(ip) {
   clearOut();
   out('info', `> ${ip} konumu alınıyor...`);
@@ -661,7 +652,6 @@ async function svcGeoIP(ip) {
   }
 }
 
-// 6. SUBDOMAIN ENUM
 async function svcSubdomain(domain) {
   clearOut();
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -709,13 +699,11 @@ async function svcSubdomain(domain) {
   out('ok', `═══════════════════════════════`);
 }
 
-// 7. PORT SCAN
 async function svcPortScan(host) {
   clearOut();
   host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   out('info', `> ${host} portları taranıyor...`);
   out('warn', '⚠ Tarayıcı TCP soketi açamaz. HTTP portları CORS relay ile denenir.');
-  out('dim', 'Bu yöntem yavaş ve sınırlıdır.');
 
   const ports = [80, 443, 8080, 8443, 3000, 5000, 8000, 8888];
   const open = [];
@@ -741,13 +729,10 @@ async function svcPortScan(host) {
   out('ok', `\nAçık port sayısı: ${open.length}`);
 }
 
-// 8. EMAIL BREACH
 async function svcBreach(email) {
   clearOut();
   out('info', `> ${email} breach kontrol ediliyor...`);
   out('warn', '⚠ HaveIBeenPwned API key gerektirir.');
-  out('dim', 'Ücretsiz public API key ile deniyorum...');
-
   try {
     const html = await corsFetch(
       `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=true`,
@@ -765,7 +750,6 @@ async function svcBreach(email) {
   }
 }
 
-// 9. SSL CERT
 async function svcSSL(domain) {
   clearOut();
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -789,7 +773,6 @@ async function svcSSL(domain) {
   }
 }
 
-// 10. WAYBACK
 async function svcWayback(domain) {
   clearOut();
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
@@ -813,12 +796,10 @@ async function svcWayback(domain) {
   }
 }
 
-// 11. URL ANALYZE
 async function svcURLAnalyze(url) {
   clearOut();
   if (!/^https?:\/\//.test(url)) url = 'https://' + url;
   out('info', `> ${url} analiz ediliyor...`);
-  out('dim', 'CORS relay ile sayfa çekiliyor...');
 
   try {
     const html = await corsFetch(url, 12000);
@@ -845,7 +826,6 @@ async function svcURLAnalyze(url) {
   }
 }
 
-// 12. CVE SEARCH
 async function svcCVE(query) {
   clearOut();
   out('info', `> '${query}' CVE'leri aranıyor...`);
@@ -879,16 +859,13 @@ async function svcCVE(query) {
   }
 }
 
-// 13. SECURITY HEADERS
 async function svcSecurity(url) {
   clearOut();
   if (!/^https?:\/\//.test(url)) url = 'https://' + url;
   out('info', `> ${url} güvenlik başlıkları kontrol ediliyor...`);
 
-  // Fetch via CORS relay; headers may be limited
   try {
     const html = await corsFetch(url, 10000);
-    // We can't read headers directly, show analysis from HTML
     out('warn', '⚠ CORS relay nedeniyle response header\'ları okunamıyor.');
     out('info', '\nAlternatif analiz (HTML içeriğinden):');
 
@@ -954,7 +931,6 @@ function tryStartMusic() {
   const audio = document.getElementById('bgMusic');
   audio.volume = 0.5;
   audio.play().catch(() => {
-    // Autoplay blocked - user can click notch
     console.log('Otomatik oynatma engellendi. Sağdaki ♪ butonuna basın.');
   });
 }
