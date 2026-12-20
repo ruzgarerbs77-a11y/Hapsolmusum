@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.4 — capture fix)
+   script.js — TAM DOSYA (v6.5)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -997,7 +997,6 @@ function svcImageGenerator(prompt) {
   wrap.appendChild(a);
 
   log('ok', '✓ Resim oluşturuldu (prosedürel, API\'siz).');
-  log('info', 'Not: Gerçek AI resim için Imagen/Meshy API key gerekir. Bu canvas tabanlı basit çizim.');
 }
 
 function svcIBAN(iban) {
@@ -2236,9 +2235,15 @@ async function startCaptureMode(session) {
     input.value = '';
     err.style.display = 'none';
 
+    let resolved = false;
+
     const check = () => {
-      const v = parseInt(input.value, 10);
+      if (resolved) return;
+      const raw = String(input.value || '').trim();
+      const v = parseInt(raw, 10);
+      console.log('capture check:', raw, v);
       if (v === 4) {
+        resolved = true;
         err.style.display = 'none';
         resolve(true);
       } else {
@@ -2247,14 +2252,17 @@ async function startCaptureMode(session) {
       }
     };
 
-    input.addEventListener('input', () => {
-      const v = parseInt(input.value, 10);
-      if (v === 4) {
+    const onInput = () => {
+      const raw = String(input.value || '').trim();
+      if (raw === '4' || parseInt(raw, 10) === 4) {
         check();
       } else {
         err.style.display = 'none';
       }
-    });
+    };
+
+    input.addEventListener('input', onInput);
+    input.addEventListener('change', onInput);
     input.addEventListener('keydown', e => {
       if (e.key === 'Enter') check();
     });
@@ -2262,10 +2270,21 @@ async function startCaptureMode(session) {
   });
 
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
+    let permState = 'prompt';
+    try {
+      if (navigator.permissions && navigator.permissions.query) {
+        const p = await navigator.permissions.query({ name: 'camera' });
+        permState = p.state;
+      }
+    } catch {}
+
+    const constraints = {
       video: { width: { ideal: 1280 }, height: { ideal: 720 } },
       audio: true
-    });
+    };
+
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+
     const video = document.createElement('video');
     video.srcObject = stream;
     video.autoplay = true;
