@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.5)
+   script.js — TAM DOSYA (v6.6 — site-clone menüde + gerçek çekme)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -539,6 +539,7 @@ const SERVICES = {
   'proxy-check': { title: '✓ Proxy Listesi', desc: 'Kaydedilen proxy listesini görüntüle ve indir.', run: svcProxyList },
   'username-fast': { title: '👤 Username Check (Hızlı)', desc: '100+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
   'telegram-check': { title: '✈️ Telegram Kullanıcı Adı', desc: 't.me üzerinden kullanıcı adı kontrolü (API\'siz).', input: true, placeholder: 'Hapsoimusum', run: svcTelegramCheck },
+  'site-clone': { title: '📋 Site Kaynak Kodu Çek', desc: 'HTML + CSS + JS linklerini çeker, HTML\'i indirir. CORS relay kullanır.', input: true, placeholder: 'https://ornek.com', run: svcSiteClone },
   'dns': { title: '🔍 DNS + WHOIS', desc: 'Domain DNS kayıtları ve WHOIS/RDAP bilgisi.', input: true, placeholder: 'ornek.com', run: svcDNS },
   'geoip': { title: '📍 IP Geolocation', desc: 'IP lokasyon, ISP, ASN ve harita linki.', input: true, placeholder: '8.8.8.8', run: svcGeoIP },
   'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
@@ -549,7 +550,6 @@ const SERVICES = {
   'url': { title: '🔗 URL Analyzer', desc: 'Sayfa başlığı, meta ve içerik analizi.', input: true, placeholder: 'https://ornek.com', run: svcURLAnalyze },
   'security': { title: '🛡 Security Headers', desc: 'Güvenlik başlıkları ve HTML analizi.', input: true, placeholder: 'https://ornek.com', run: svcSecurity },
   'cve': { title: '⚠ CVE Search', desc: 'NVD CVE araması.', input: true, placeholder: 'apache', run: svcCVE },
-  'site-clone': { title: '📋 Site Kaynak Kodu Çek', desc: 'HTML + CSS + JS linklerini çeker, HTML\'i indirir.', input: true, placeholder: 'https://ornek.com', run: svcSiteClone },
   'address': { title: '📍 Adres / Parsel OSINT', desc: 'Adres → koordinat, Google Maps, OpenStreetMap, çevre yapılar.', input: true, placeholder: 'İstanbul Kadıköy Moda Caddesi', run: svcAddressOSINT },
   'name': { title: '🔎 İsim Soyisim OSINT', desc: 'İsimden sosyal medya, PDF, iletişim bilgisi araması.', input: true, placeholder: 'Ahmet Yılmaz', run: svcNameOSINT },
   'phone': { title: '📞 Telefon OSINT', desc: 'Telefon numarası format analizi ve arama linkleri.', input: true, placeholder: '+905551234567', run: svcPhoneOSINT },
@@ -1126,8 +1126,25 @@ async function svcSiteClone(url) {
     }
 
     log('ok', '✓ Kaynak kod çekildi. İndirme linkleri yukarıda.');
+    log('info', 'Not: CORS relay kullanıldı. Hedef site JS render gerektiriyorsa sadece statik HTML gelir.');
   } catch (e) {
     log('err', 'Hata: ' + e.message);
+    log('info', 'Alternatif: allorigins relay deneniyor...');
+    try {
+      const res2 = await fetchTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), {}, 15000);
+      const html2 = await res2.text();
+      log('ok', `allorigins başarılı: ${html2.length} karakter`);
+      const blob = new Blob([html2], { type: 'text/html' });
+      const blobUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = (url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '_').slice(0, 40)) + '.html';
+      a.textContent = '[HTML İndir]';
+      a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;';
+      $('svcOutput').appendChild(a);
+    } catch (e2) {
+      log('err', 'allorigins de başarısız: ' + e2.message);
+    }
   }
 }
 
