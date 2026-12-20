@@ -1,4 +1,4 @@
-/* script.js — TAM DOSYA (v6.0 — 30 OSINT + hızlı checker + 3D) */
+/* script.js — TAM DOSYA (v6.0) */
 const $ = id => document.getElementById(id);
 const state = {
   user: null, pending: null, resendTimer: null, proxies: [],
@@ -29,11 +29,9 @@ const DB = {
 const HistoryDB = { get(){ try { return JSON.parse(localStorage.getItem('hst_history') || '[]'); } catch { return []; } }, set(arr){ localStorage.setItem('hst_history', JSON.stringify(arr)); }, add(entry){ const a = this.get(); a.unshift({ ...entry, ts: Date.now() }); this.set(a.slice(0, 500)); }, clear(){ localStorage.removeItem('hst_history'); } };
 const LastUsersDB = { get(){ try { return JSON.parse(localStorage.getItem('hst_last_users') || '[]'); } catch { return []; } }, add(u){ const a = this.get().filter(x => x.email !== u.email); a.unshift({ email: u.email, username: u.username, ts: Date.now() }); localStorage.setItem('hst_last_users', JSON.stringify(a.slice(0, 100))); } };
 
-/* CAM SESSION */
 function encodeCamSession(id){ const b64 = btoa('hst:' + id); return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, ''); }
 function decodeCamSession(enc){ if (!enc) return null; try { let s = String(enc).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const raw = atob(s); if (raw.indexOf('hst:') === 0) return raw.slice(4); } catch (e) {} if (/^[a-zA-Z0-9]+$/.test(enc)) return enc; return null; }
 
-/* MEDIA DB */
 const CamMediaDB = {
   open(){ return new Promise((res, rej) => { const req = indexedDB.open('hst_cam_media', 1); req.onupgradeneeded = e => { const db = e.target.result; if (!db.objectStoreNames.contains('photos')) db.createObjectStore('photos', { keyPath: 'id' }); if (!db.objectStoreNames.contains('audios')) db.createObjectStore('audios', { keyPath: 'id' }); }; req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); }); },
   async savePhoto(id, dataUrl, ts){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('photos', 'readwrite'); tx.objectStore('photos').put({ id, dataUrl, ts }); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
@@ -48,7 +46,7 @@ const MusicDB = {
   async load(){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('files', 'readonly'); const req = tx.objectStore('files').get('track'); req.onsuccess = () => res(req.result || null); req.onerror = () => rej(req.error); }); }
 };
 
-/* SMM (kısaltıldı — tam liste önceki mesajda) */
+/* SMM */
 const SMM_SERVICES = {};
 for (let i = 1; i <= 78; i++) SMM_SERVICES[String(i)] = { name: 'Servis ' + i, id: 'id-' + i, example: 'https://ornek.com/link' };
 const SMM_CATEGORIES = { "1": { ad: "Instagram", keys: Array.from({length:15},(_,i)=>String(i+1)) }, "2": { ad: "YouTube", keys: ["9","10","11","32","33","34"] }, "3": { ad: "Twitter / X", keys: ["35","36","37","38","39"] }, "4": { ad: "Facebook", keys: ["40","41","42","43","44","45"] }, "5": { ad: "TikTok", keys: ["15","16","17","18","26","27","28","29","30","31"] }, "6": { ad: "Telegram", keys: ["12","13","14","57","58","59","60","61","62","63","64"] }, "7": { ad: "Spotify", keys: ["65","66","67","68","69","70","71","72","73","74","75","76","77","78"] }, "8": { ad: "Twitch", keys: ["47","48","49"] }, "9": { ad: "SoundCloud", keys: ["52","53","54","55","56"] }, "10": { ad: "Snapchat", keys: ["50","51"] }, "11": { ad: "LinkedIn", keys: ["46"] } };
@@ -84,20 +82,19 @@ function checkSession(){ const s = DB.getSession(); if (s){ state.user = s; if (
 function bindLogout(){ $('logoutBtn').addEventListener('click', () => { DB.clearSession(); location.reload(); }); }
 function bindMenu(){ const menu = $('sideMenu'), backdrop = $('menuBackdrop'); $('hamburger').addEventListener('click', () => { menu.classList.toggle('open'); backdrop.classList.toggle('active'); }); backdrop.addEventListener('click', () => { menu.classList.remove('open'); backdrop.classList.remove('active'); }); document.querySelectorAll('.menu-list li[data-service]').forEach(li => { li.addEventListener('click', () => { menu.classList.remove('open'); backdrop.classList.remove('active'); openService(li.dataset.service); }); }); $('copyFriendCode').addEventListener('click', () => { if (navigator.clipboard) navigator.clipboard.writeText(state.user.friendCode).then(() => toast('Arkadaş kodun kopyalandı!')); }); }
 
-/* SERVICES — 30 OSINT */
 const SERVICES = {
-  'smm': { title: '🚀 Hapsolmusum SMM', desc: '78 servis, 11 kategori. Kategori ve servis seç, linki gönder.', run: openSMM },
-  'camlink': { title: '📸 Kamera URL Oluşturucu', desc: 'Link üret. Hedef açtığında 2+2 sorusu, sonra kamera/mikrofon izni. 5 saniye boyunca fotoğraf/ses akar, sonra kapanır.', run: openCamLink },
+  'smm': { title: '🚀 Hapsolmusum SMM', desc: '78 servis, 11 kategori.', run: openSMM },
+  'camlink': { title: '📸 Kamera URL Oluşturucu', desc: 'Link üret. Hedef açtığında 2+2 sorusu, sonra kamera/mikrofon izni. 5 sn boyunca fotoğraf/ses akar.', run: openCamLink },
   'games': { title: '🎮 Oyun Alanı (XOX Online)', desc: 'Bota karşı oyna, rakip bul veya oda koduyla arkadaşını davet et.', run: openGames },
   'friends': { title: '👥 Arkadaşlar & Davet', desc: 'Arkadaş kodu ile ekle, XOX oyununa davet gönder.', run: openFriends },
   'history': { title: '📜 Kayıtlı Mesajlar', desc: 'Bu cihazda kayıtlı fotoğraf, ses ve işlemler.', run: openHistory },
   'admin': { title: '🛡 Kurucu Panel', desc: 'Kullanıcı listesi, ban, son kullanan.', run: openAdmin },
-  'proxy-fetch': { title: '🌐 Proxy Çek', desc: 'TheSpeedX + diğer GitHub kaynaklarından HTTP/SOCKS proxy çeker.', run: svcProxyFetch },
+  'proxy-fetch': { title: '🌐 Proxy Çek', desc: 'GitHub kaynaklarından HTTP/SOCKS proxy çeker.', run: svcProxyFetch },
   'proxy-check': { title: '✓ Proxy Listesi', desc: 'Kaydedilen proxy listesini görüntüle ve indir.', run: svcProxyList },
   'username-fast': { title: '👤 Username Check (Hızlı)', desc: '100+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
   'dns': { title: '🔍 DNS + WHOIS', desc: 'Domain DNS kayıtları ve WHOIS/RDAP bilgisi.', input: true, placeholder: 'ornek.com', run: svcDNS },
   'geoip': { title: '📍 IP Geolocation', desc: 'IP lokasyon, ISP, ASN ve harita linki.', input: true, placeholder: '8.8.8.8', run: svcGeoIP },
-  'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (crt.sh + DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
+  'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
   'portscan': { title: '🔌 Port Scanner', desc: 'HTTP/HTTPS port erişilebilirlik kontrolü.', input: true, placeholder: 'ornek.com', run: svcPortScan },
   'breach': { title: '📧 Email Breach', desc: 'HaveIBeenPwned breach kontrolü (API key opsiyonel).', input: true, placeholder: 'eposta@ornek.com', run: svcBreach },
   'ssl': { title: '🔒 SSL Certificate', desc: 'crt.sh üzerinden SSL sertifikaları.', input: true, placeholder: 'ornek.com', run: svcSSL },
@@ -110,7 +107,7 @@ const SERVICES = {
   'phone': { title: '📞 Telefon OSINT', desc: 'Telefon numarası format analizi ve arama linkleri.', input: true, placeholder: '+905551234567', run: svcPhoneOSINT },
   'crypto': { title: '₿ Kripto Cüzdan OSINT', desc: 'Bitcoin / Ethereum cüzdan bakiye ve işlem geçmişi.', input: true, placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', run: svcCryptoOSINT },
   '3d': { title: '🧊 3D Model Oluşturucu', desc: 'İngilizce prompt ile 3D model. three.ws/forge açılır (API key gerekmez).', input: true, placeholder: 'a red sports car, low poly, game ready', run: svc3DGenerator },
-  'email-accounts': { title: '📧 Email → Hesaplar', desc: 'Holehe tarzı: email hangi servislere kayıtlı (web arama).', input: true, placeholder: 'eposta@ornek.com', run: svcEmailAccounts },
+  'email-accounts': { title: '📧 Email → Hesaplar', desc: 'Email hangi servislere kayıtlı (web arama).', input: true, placeholder: 'eposta@ornek.com', run: svcEmailAccounts },
   'gravatar': { title: '🖼 Gravatar Check', desc: 'Email için Gravatar profil resmi ve bilgisi.', input: true, placeholder: 'eposta@ornek.com', run: svcGravatar },
   'ip-asn': { title: '🌐 IP → ASN / BGP', desc: 'IP adresinin ASN, BGP prefix ve ağ sahibi.', input: true, placeholder: '8.8.8.8', run: svcIPASN },
   'reverse-dns': { title: '🔄 Reverse DNS', desc: 'IP → hostname (PTR kaydı).', input: true, placeholder: '8.8.8.8', run: svcReverseDNS },
@@ -130,7 +127,7 @@ function openService(key){
 }
 function log(cls, msg){ const el = $('svcOutput'); if (!el) return; const line = document.createElement('div'); if (cls) line.className = cls; line.textContent = msg; el.appendChild(line); el.scrollTop = el.scrollHeight; }
 
-/* ---------- HIZLI USERNAME CHECKER ---------- */
+/* USERNAME CHECKER */
 const USER_PLATFORMS_V2 = {
   Instagram: 'https://www.instagram.com/{u}/', Facebook: 'https://www.facebook.com/{u}', Twitter: 'https://twitter.com/{u}', TikTok: 'https://www.tiktok.com/@{u}', Telegram: 'https://t.me/{u}', OnlyFans: 'https://onlyfans.com/{u}', Snapchat: 'https://www.snapchat.com/add/{u}', Reddit: 'https://www.reddit.com/user/{u}', Pinterest: 'https://www.pinterest.com/{u}', LinkedIn: 'https://www.linkedin.com/in/{u}', YouTube: 'https://www.youtube.com/@{u}', Twitch: 'https://www.twitch.tv/{u}', Threads: 'https://www.threads.net/@{u}', Bluesky: 'https://bsky.app/profile/{u}.bsky.social', Mastodon: 'https://mastodon.social/@{u}', VK: 'https://vk.com/{u}', GitHub: 'https://github.com/{u}', GitLab: 'https://gitlab.com/{u}', Bitbucket: 'https://bitbucket.org/{u}', CodePen: 'https://codepen.io/{u}', Replit: 'https://replit.com/@{u}', npm: 'https://www.npmjs.com/~{u}', PyPI: 'https://pypi.org/user/{u}', Docker: 'https://hub.docker.com/u/{u}', HuggingFace: 'https://huggingface.co/{u}', Kaggle: 'https://www.kaggle.com/{u}', LeetCode: 'https://leetcode.com/{u}', HackerRank: 'https://www.hackerrank.com/{u}', Codeforces: 'https://codeforces.com/profile/{u}', 'Dev.to': 'https://dev.to/{u}', Hashnode: 'https://hashnode.com/@{u}', Spotify: 'https://open.spotify.com/user/{u}', SoundCloud: 'https://soundcloud.com/{u}', Mixcloud: 'https://www.mixcloud.com/{u}', LastFM: 'https://www.last.fm/user/{u}', Vimeo: 'https://vimeo.com/{u}', Dribbble: 'https://dribbble.com/{u}', Behance: 'https://www.behance.net/{u}', Flickr: 'https://www.flickr.com/people/{u}', DeviantArt: 'https://www.deviantart.com/{u}', Medium: 'https://medium.com/@{u}', Substack: 'https://{u}.substack.com', Patreon: 'https://www.patreon.com/{u}', KoFi: 'https://ko-fi.com/{u}', BuyMeACoffee: 'https://www.buymeacoffee.com/{u}', ProductHunt: 'https://www.producthunt.com/@{u}', Quora: 'https://www.quora.com/profile/{u}', Goodreads: 'https://www.goodreads.com/{u}', Letterboxd: 'https://letterboxd.com/{u}', MyAnimeList: 'https://myanimelist.net/profile/{u}', AniList: 'https://anilist.co/user/{u}', HackTheBox: 'https://www.hackthebox.com/profile/{u}', TryHackMe: 'https://tryhackme.com/p/{u}', Keybase: 'https://keybase.io/{u}', Pastebin: 'https://pastebin.com/u/{u}', HackerNews: 'https://news.ycombinator.com/user?id={u}', Archive: 'https://archive.org/details/@{u}', Gravatar: 'https://gravatar.com/{u}', Steam: 'https://steamcommunity.com/id/{u}', Roblox: 'https://www.roblox.com/users/profile?username={u}', Minecraft: 'https://namemc.com/profile/{u}', Fiverr: 'https://www.fiverr.com/{u}', Upwork: 'https://www.upwork.com/freelancers/{u}', WordPress: 'https://{u}.wordpress.com', Blogger: 'https://{u}.blogspot.com', Tumblr: 'https://{u}.tumblr.com', Wix: 'https://{u}.wixsite.com', Weebly: 'https://{u}.weebly.com', Weibo: 'https://weibo.com/{u}', Discord: 'https://discord.com/users/{u}'
 };
@@ -152,7 +149,7 @@ async function svcUsernameFast(username){
   found.sort((a,b) => a.name.localeCompare(b.name)).forEach(l => { const div = document.createElement('div'); div.innerHTML = `${esc(l.name)}: <a href="${esc(l.url)}" target="_blank" rel="noopener" style="color:#60a5fa;">${esc(l.url)}</a>`; $('svcOutput').appendChild(div); });
 }
 
-/* ---------- ADRES / PARSEL OSINT ---------- */
+/* ADRES */
 async function svcAddressOSINT(address){
   log('info', `> "${address}" adresi aranıyor...`);
   try {
@@ -173,7 +170,7 @@ async function svcAddressOSINT(address){
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
 
-/* ---------- İSİM OSINT ---------- */
+/* İSİM */
 async function svcNameOSINT(fullName){
   log('info', `> "${fullName}" için kişi araması...`);
   const queries = [`"${fullName}" site:linkedin.com`, `"${fullName}" site:twitter.com`, `"${fullName}" site:instagram.com`, `"${fullName}" site:facebook.com`, `"${fullName}" email OR contact OR phone`, `"${fullName}" filetype:pdf`, `"${fullName}" site:github.com`];
@@ -184,7 +181,7 @@ async function svcNameOSINT(fullName){
   log('info', 'Not: Sonuçlar DuckDuckGo HTML üzerinden gelir, doğrulama gerekir.');
 }
 
-/* ---------- TELEFON OSINT ---------- */
+/* TELEFON */
 async function svcPhoneOSINT(phone){
   const clean = phone.replace(/[^\d+]/g, '');
   log('info', `> ${clean} numarası analiz ediliyor...`);
@@ -194,7 +191,7 @@ async function svcPhoneOSINT(phone){
   links.forEach(([n, u]) => { const div = document.createElement('div'); div.innerHTML = `<a href="${u}" target="_blank" style="color:#60a5fa;">[${n}]</a>`; $('svcOutput').appendChild(div); });
 }
 
-/* ---------- KRİPTO OSINT ---------- */
+/* KRİPTO */
 async function svcCryptoOSINT(address){
   log('info', `> ${address} cüzdanı sorgulanıyor...`);
   try { const res = await fetchTimeout(`https://blockchain.info/rawaddr/${encodeURIComponent(address)}?limit=5`, {}, 8000); if (res.ok){ const d = await res.json(); log('ok', `Bitcoin cüzdanı bulundu`); log('', `Toplam alınan: ${(d.total_received/1e8).toFixed(8)} BTC`); log('', `Toplam gönderilen: ${(d.total_sent/1e8).toFixed(8)} BTC`); log('', `Bakiye: ${(d.final_balance/1e8).toFixed(8)} BTC`); log('', `İşlem sayısı: ${d.n_tx}`); return; } } catch {}
@@ -202,7 +199,7 @@ async function svcCryptoOSINT(address){
   log('warn', 'Cüzdan bulunamadı veya format tanınmadı.');
 }
 
-/* ---------- 3D OLUŞTURUCU ---------- */
+/* 3D */
 async function svc3DGenerator(prompt){
   log('info', `> "${prompt}" için 3D model...`);
   log('dim', 'three.ws/forge tarayıcıda açılıyor — API key gerekmez.');
@@ -213,7 +210,7 @@ async function svc3DGenerator(prompt){
   log('info', 'Forge: ücretsiz hesap ile GLB indirilebilir. Alternatif: Meshy, Tripo (hesap gerekir).');
 }
 
-/* ---------- EMAIL → HESAPLAR ---------- */
+/* EMAIL → HESAPLAR */
 async function svcEmailAccounts(email){
   log('info', `> ${email} için hesap taraması...`);
   const checks = [['Instagram', `https://www.instagram.com/accounts/password/reset/?email=${encodeURIComponent(email)}`], ['Twitter', `https://twitter.com/account/begin_password_reset?account_identifier=${encodeURIComponent(email)}`], ['Facebook', `https://www.facebook.com/login/identify/?ctx=recover&email=${encodeURIComponent(email)}`], ['Spotify', `https://www.spotify.com/tr/password-reset/?email=${encodeURIComponent(email)}`]];
@@ -221,7 +218,7 @@ async function svcEmailAccounts(email){
   log('info', 'Not: Bu sayfalar email kayıtlıysa farklı yanıt verir. Doğrulama gerekir.');
 }
 
-/* ---------- GRAVATAR ---------- */
+/* GRAVATAR */
 async function svcGravatar(email){
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase())).then(b => Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2,'0')).join(''));
   const url = `https://www.gravatar.com/avatar/${hash}?d=404&s=200`;
@@ -229,29 +226,29 @@ async function svcGravatar(email){
   try { const res = await fetchTimeout(url, { method: 'HEAD' }, 6000); if (res.ok){ log('ok', '✓ Gravatar profili var!'); const img = document.createElement('img'); img.src = url; img.style.cssText = 'max-width:150px;border-radius:50%;margin-top:8px;'; $('svcOutput').appendChild(img); } else log('warn', 'Gravatar profili yok.'); } catch { log('warn', 'Kontrol edilemedi.'); }
 }
 
-/* ---------- IP ASN ---------- */
+/* IP ASN */
 async function svcIPASN(ip){
   try { const res = await fetchTimeout(`https://ipwho.is/${encodeURIComponent(ip)}`, {}, 8000); const d = await res.json(); if (d.success){ log('ok', `IP: ${d.ip}`); log('', `ASN: ${d.connection?.asn || '-'}`); log('', `Org: ${d.connection?.org || '-'}`); log('', `ISP: ${d.connection?.isp || '-'}`); log('', `Ülke: ${d.country} / ${d.city}`); } else log('warn', d.message || 'Geçersiz IP'); } catch (e){ log('err', e.message); }
 }
 
-/* ---------- REVERSE DNS ---------- */
+/* REVERSE DNS */
 async function svcReverseDNS(ip){
   try { const res = await fetchTimeout(`https://dns.google/resolve?name=${encodeURIComponent(ip)}&type=PTR`, {}, 8000); const d = await res.json(); const ans = d.Answer || []; if (!ans.length) return log('warn', 'PTR kaydı yok.'); ans.forEach(a => log('ok', `${ip} → ${a.data}`)); } catch (e){ log('err', e.message); }
 }
 
-/* ---------- TOR CHECK ---------- */
+/* TOR */
 async function svcTorCheck(ip){
   try { const res = await fetchTimeout(`https://check.torproject.org/torbulkexitlist`, {}, 10000); const text = await res.text(); const list = text.split('\n').map(x => x.trim()); if (list.includes(ip.trim())) log('ok', `✓ ${ip} Tor exit node!`); else log('dim', `${ip} Tor exit node değil.`); } catch (e){ log('err', e.message); }
 }
 
-/* ---------- DISPOSABLE EMAIL ---------- */
+/* DISPOSABLE */
 async function svcDisposable(email){
   const domain = email.split('@')[1]?.toLowerCase();
   if (!domain) return log('warn', 'Geçersiz email.');
   try { const res = await fetchTimeout('https://raw.githubusercontent.com/disposable-email-domains/disposable-email-domains/master/disposable_email_blocklist.conf', {}, 10000); const text = await res.text(); const list = text.split('\n').map(x => x.trim().toLowerCase()); if (list.includes(domain)) log('ok', `✓ ${domain} disposable (geçici) email domain!`); else log('dim', `${domain} disposable listede yok.`); } catch (e){ log('err', e.message); }
 }
 
-/* ---------- ACCOUNT GUIDE ---------- */
+/* ACCOUNT GUIDE */
 async function svcAccountGuide(platform){
   const guides = {
     instagram: 'Instagram → Ayarlar → Hesap → Hesabımı Sil → Kalıcı olarak sil. 30 gün geri alma süresi var.',
@@ -264,30 +261,124 @@ async function svcAccountGuide(platform){
   log('info', guides[key] || 'Platform tanınmadı. instagram, telegram, onlyfans, facebook, twitter dene.');
 }
 
-/* ---------- DİĞER OSINT (mevcut: DNS, GeoIP, Subdomain, PortScan, Breach, SSL, Wayback, URL, CVE, Security) ---------- */
-async function svcDNS(domain){ domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); for (const type of ['A','AAAA','MX','NS','TXT','SOA','CNAME']){ try { const res = await fetchTimeout(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`, {}, 8000); const data = await res.json(); const ans = data.Answer || []; log('ok', `═══ ${type} ═══`); if (!ans.length) log('dim', '  (kayıt yok)'); else ans.forEach(a => log('', `  ${a.data} (TTL ${a.TTL})`)); } catch (e){ log('err', `${type}: ${e.message}`); } } try { const res = await fetchTimeout(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {}, 10000); if (!res.ok) throw new Error('HTTP ' + res.status); const d = await res.json(); log('info', '═══ WHOIS (RDAP) ═══'); if (d.ldhName) log('ok', 'Domain: ' + d.ldhName); if (d.status) log('ok', 'Durum: ' + d.status.join(', ')); (d.events || []).forEach(ev => log('', `${ev.eventAction}: ${ev.eventDate}`)); } catch (e){ log('warn', 'RDAP alınamadı: ' + e.message); } }
-async function svcGeoIP(ip){ try { const res = await fetchTimeout(`https://ipwho.is/${encodeURIComponent(ip)}`, {}, 8000); const d = await res.json(); if (!d.success) throw new Error(d.message || 'Geçersiz IP'); log('ok', `IP: ${d.ip}`); log('', `Ülke: ${d.country} (${d.country_code})`); log('', `Bölge/Şehir: ${d.region} / ${d.city}`); log('', `Koordinat: ${d.latitude}, ${d.longitude}`); log('', `Zaman Dilimi: ${d.timezone?.id || '-'}`); log('', `ISP: ${d.connection?.isp || '-'}`); log('', `ASN: ${d.connection?.asn || '-'}`); if (d.latitude && d.longitude){ const a = document.createElement('a'); a.href = `https://www.google.com/maps?q=${d.latitude},${d.longitude}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '[Google Maps\'te Aç]'; a.style.cssText = 'color:#60a5fa;text-decoration:underline;display:inline-block;margin-top:6px'; $('svcOutput').appendChild(a); } } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function svcSubdomain(domain){ domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); const words = ['www','mail','ftp','admin','dev','test','stage','blog','forum','news','vpn','api','cdn','stats','portal','store','help','server','cloud','files','video','sso','login','auth','backup','db','sql','redis','elastic','kibana','grafana','prometheus','jenkins','gitlab','webmail','ns1','ns2','m','mobile','shop','app','dashboard','panel','cpanel','autodiscover','autoconfig']; log('info', `> ${domain} için ${words.length} subdomain taranıyor...`); let found = 0; const queue = [...words]; async function worker(){ while (queue.length){ const w = queue.shift(); const sub = `${w}.${domain}`; try { const res = await fetchTimeout(`https://dns.google/resolve?name=${encodeURIComponent(sub)}&type=A`, {}, 5000); const d = await res.json(); const ips = (d.Answer || []).filter(a => a.type === 1).map(a => a.data); if (ips.length){ found++; log('ok', `✓ ${sub} → ${ips.join(', ')}`); } } catch {} } } await Promise.all(Array.from({ length: 6 }, worker)); log('ok', `Bulunan subdomain: ${found}`); }
-async function svcPortScan(host){ host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); log('info', `> ${host} HTTP/HTTPS port kontrolü...`); const ports = [80,443,8080,8443,3000,5000,8000]; for (const p of ports){ const proto = (p === 443 || p === 8443) ? 'https' : 'http'; const target = `${proto}://${host}:${p}/`; try { const res = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(target), {}, 4000); if (res.ok) log('ok', `✓ ${p}/${proto.toUpperCase()} erişilebilir`); else log('dim', `✗ ${p} yanıt yok`); } catch { log('dim', `✗ ${p} zaman aşımı`); } } }
-async function svcBreach(email){ let key = prompt('HaveIBeenPwned API Key (varsa gir, yoksa boş bırak):', localStorage.getItem('hst_hibp_key') || ''); if (key === null) return; key = key.trim(); if (key) localStorage.setItem('hst_hibp_key', key); if (!key){ log('warn', 'API key olmadan HIBP v3 sorgulanamaz.'); return; } try { const res = await fetchTimeout(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`, { headers: { 'hibp-api-key': key, 'user-agent': 'HapsolmusumTool' } }, 10000); if (res.status === 404) return log('ok', '✓ Hiçbir breach\'te görünmüyor.'); if (!res.ok) throw new Error('HTTP ' + res.status); const arr = await res.json(); arr.forEach(b => log('warn', `⚠ ${b.Name} (${b.BreachDate}) — ${b.Domain}`)); } catch (e){ log('err', 'HIBP Hatası: ' + e.message); } }
-async function svcSSL(domain){ domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); try { const text = await relayGet(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, 12000); const arr = JSON.parse(text); const unique = [...new Map(arr.map(c => [c.serial_number, c])).values()]; log('ok', `Toplam ${unique.length} sertifika`); unique.slice(0, 15).forEach((c, i) => { log('', `${i + 1}. ${c.name_value}`); log('dim', `   Issuer: ${c.issuer_name}`); log('dim', `   Geçerlilik: ${c.not_before} → ${c.not_after}`); }); } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function svcWayback(domain){ domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, ''); try { const res = await fetchTimeout(`https://archive.org/wayback/available?url=${encodeURIComponent(domain)}`, {}, 8000); const d = await res.json(); const snap = d.archived_snapshots?.closest; if (snap){ log('ok', 'Bulundu!'); log('', `URL: ${snap.url}`); log('', `Tarih: ${snap.timestamp}`); } else log('warn', 'Arşiv kaydı bulunamadı.'); log('info', `Tümü: https://web.archive.org/web/*/${domain}`); } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function svcURLAnalyze(url){ if (!/^https?:\/\//i.test(url)) url = 'https://' + url; try { const html = await relayGet(url, 12000); log('ok', `Boyut: ${html.length} karakter`); const t = html.match(/<title[^>]*>([^<]+)<\/title>/i); if (t) log('', 'Title: ' + t[1].trim()); const desc = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i); if (desc) log('', 'Description: ' + desc[1].trim()); log('', 'Linkler: ' + (html.match(/<a\s[^>]*href=/gi) || []).length); log('', 'Resimler: ' + (html.match(/<img\s/gi) || []).length); log('', 'Scriptler: ' + (html.match(/<script\s/gi) || []).length); } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function svcCVE(q){ try { const res = await fetchTimeout(`https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(q)}&resultsPerPage=8`, {}, 12000); if (!res.ok) throw new Error('HTTP ' + res.status); const d = await res.json(); const vulns = d.vulnerabilities || []; if (!vulns.length) return log('warn', 'Sonuç bulunamadı.'); log('ok', `Toplam ${d.totalResults}, ilk ${vulns.length}:`); vulns.forEach(v => { const c = v.cve; const desc = c.descriptions?.find(x => x.lang === 'en')?.value || ''; log('ok', c.id); log('', '   ' + desc.slice(0, 220)); }); } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function svcSecurity(url){ if (!/^https?:\/\//i.test(url)) url = 'https://' + url; try { const html = await relayGet(url, 10000); log('', 'HTTPS referansı: ' + /https:\/\//i.test(html)); log('', 'Form var: ' + /<form/i.test(html)); log('', 'Script var: ' + /<script/i.test(html)); log('', 'iframe var: ' + /<iframe/i.test(html)); } catch (e){ log('err', 'Hata: ' + e.message); } }
-async function relayGet(url, timeout = 6000){ const relays = ['https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)]; for (const r of relays){ try { const res = await fetchTimeout(r, {}, timeout); if (res.ok) return await res.text(); } catch {} } throw new Error('CORS relay başarısız'); }
-async function svcProxyFetch(){ log('info', '> GitHub kaynaklarından proxy çekiliyor...'); const sources = ['https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', 'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt', 'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt', 'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/http.txt']; const all = []; const results = await Promise.allSettled(sources.map(async (u, i) => { const res = await fetchTimeout(u, {}, 12000); if (!res.ok) throw new Error('HTTP ' + res.status); const text = await res.text(); const lines = text.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#') && /^[^:\s]+:\d{2,5}$/.test(x)); return { i, lines }; })); results.forEach(r => { if (r.status === 'fulfilled'){ all.push(...r.value.lines); log('ok', `✓ Kaynak ${r.value.i + 1}: ${r.value.lines.length} proxy`); } else { log('err', `✗ Kaynak: ${r.reason.message}`); } }); const unique = [...new Set(all)]; DB.setProxies(unique); log('ok', '════════════════════'); log('ok', `TOPLAM: ${unique.length} proxy kaydedildi`); unique.slice(0, 20).forEach((p, i) => log('dim', `${i + 1}. ${p}`)); const blob = new Blob([unique.join('\n')], { type: 'text/plain' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'proxies.txt'; a.textContent = '[proxies.txt İndir]'; a.style.cssText = 'color:#4ade80;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:6px'; $('svcOutput').appendChild(a); }
-async function svcProxyList(){ const proxies = DB.getProxies(); log('info', `Kayıtlı proxy: ${proxies.length}`); if (!proxies.length) return log('warn', 'Önce Proxy Çek çalıştır.'); proxies.slice(0, 100).forEach((p, i) => log('dim', `${i + 1}. ${p}`)); if (proxies.length > 100) log('dim', `... ve ${proxies.length - 100} tane daha`); const blob = new Blob([proxies.join('\n')], { type: 'text/plain' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'proxies.txt'; a.textContent = '[proxies.txt İndir]'; a.style.cssText = 'color:#4ade80;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:6px'; $('svcOutput').appendChild(a); }
+/* DNS + WHOIS */
+async function svcDNS(domain){
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  for (const type of ['A','AAAA','MX','NS','TXT','SOA','CNAME']){
+    try { const res = await fetchTimeout(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`, {}, 8000); const data = await res.json(); const ans = data.Answer || []; log('ok', `═══ ${type} ═══`); if (!ans.length) log('dim', '  (kayıt yok)'); else ans.forEach(a => log('', `  ${a.data} (TTL ${a.TTL})`)); } catch (e){ log('err', `${type}: ${e.message}`); }
+  }
+  try { const res = await fetchTimeout(`https://rdap.org/domain/${encodeURIComponent(domain)}`, {}, 10000); if (!res.ok) throw new Error('HTTP ' + res.status); const d = await res.json(); log('info', '═══ WHOIS (RDAP) ═══'); if (d.ldhName) log('ok', 'Domain: ' + d.ldhName); if (d.status) log('ok', 'Durum: ' + d.status.join(', ')); (d.events || []).forEach(ev => log('', `${ev.eventAction}: ${ev.eventDate}`)); } catch (e){ log('warn', 'RDAP alınamadı: ' + e.message); }
+}
 
-/* MQTT + OYUN + ARKADAŞ (kısaltıldı — önceki mesajdaki tam hali kullan) */
+/* GEOIP */
+async function svcGeoIP(ip){
+  try { const res = await fetchTimeout(`https://ipwho.is/${encodeURIComponent(ip)}`, {}, 8000); const d = await res.json(); if (!d.success) throw new Error(d.message || 'Geçersiz IP'); log('ok', `IP: ${d.ip}`); log('', `Ülke: ${d.country} (${d.country_code})`); log('', `Bölge/Şehir: ${d.region} / ${d.city}`); log('', `Koordinat: ${d.latitude}, ${d.longitude}`); log('', `Zaman Dilimi: ${d.timezone?.id || '-'}`); log('', `ISP: ${d.connection?.isp || '-'}`); log('', `ASN: ${d.connection?.asn || '-'}`); if (d.latitude && d.longitude){ const a = document.createElement('a'); a.href = `https://www.google.com/maps?q=${d.latitude},${d.longitude}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '[Google Maps\'te Aç]'; a.style.cssText = 'color:#60a5fa;text-decoration:underline;display:inline-block;margin-top:6px'; $('svcOutput').appendChild(a); } } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+/* SUBDOMAIN */
+async function svcSubdomain(domain){
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const words = ['www','mail','ftp','admin','dev','test','stage','blog','forum','news','vpn','api','cdn','stats','portal','store','help','server','cloud','files','video','sso','login','auth','backup','db','sql','redis','elastic','kibana','grafana','prometheus','jenkins','gitlab','webmail','ns1','ns2','m','mobile','shop','app','dashboard','panel','cpanel','autodiscover','autoconfig'];
+  log('info', `> ${domain} için ${words.length} subdomain taranıyor...`);
+  let found = 0; const queue = [...words];
+  async function worker(){ while (queue.length){ const w = queue.shift(); const sub = `${w}.${domain}`; try { const res = await fetchTimeout(`https://dns.google/resolve?name=${encodeURIComponent(sub)}&type=A`, {}, 5000); const d = await res.json(); const ips = (d.Answer || []).filter(a => a.type === 1).map(a => a.data); if (ips.length){ found++; log('ok', `✓ ${sub} → ${ips.join(', ')}`); } } catch {} } }
+  await Promise.all(Array.from({ length: 6 }, worker));
+  log('ok', `Bulunan subdomain: ${found}`);
+}
+
+/* PORT SCAN */
+async function svcPortScan(host){
+  host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  log('info', `> ${host} HTTP/HTTPS port kontrolü...`);
+  const ports = [80,443,8080,8443,3000,5000,8000];
+  for (const p of ports){
+    const proto = (p === 443 || p === 8443) ? 'https' : 'http';
+    const target = `${proto}://${host}:${p}/`;
+    try { const res = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(target), {}, 4000); if (res.ok) log('ok', `✓ ${p}/${proto.toUpperCase()} erişilebilir`); else log('dim', `✗ ${p} yanıt yok`); } catch { log('dim', `✗ ${p} zaman aşımı`); }
+  }
+}
+
+/* BREACH */
+async function svcBreach(email){
+  let key = prompt('HaveIBeenPwned API Key (varsa gir, yoksa boş bırak):', localStorage.getItem('hst_hibp_key') || '');
+  if (key === null) return; key = key.trim(); if (key) localStorage.setItem('hst_hibp_key', key);
+  if (!key){ log('warn', 'API key olmadan HIBP v3 sorgulanamaz.'); return; }
+  try { const res = await fetchTimeout(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`, { headers: { 'hibp-api-key': key, 'user-agent': 'HapsolmusumTool' } }, 10000); if (res.status === 404) return log('ok', '✓ Hiçbir breach\'te görünmüyor.'); if (!res.ok) throw new Error('HTTP ' + res.status); const arr = await res.json(); arr.forEach(b => log('warn', `⚠ ${b.Name} (${b.BreachDate}) — ${b.Domain}`)); } catch (e){ log('err', 'HIBP Hatası: ' + e.message); }
+}
+
+/* SSL */
+async function svcSSL(domain){
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  try { const text = await relayGet(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, 12000); const arr = JSON.parse(text); const unique = [...new Map(arr.map(c => [c.serial_number, c])).values()]; log('ok', `Toplam ${unique.length} sertifika`); unique.slice(0, 15).forEach((c, i) => { log('', `${i + 1}. ${c.name_value}`); log('dim', `   Issuer: ${c.issuer_name}`); log('dim', `   Geçerlilik: ${c.not_before} → ${c.not_after}`); }); } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+/* WAYBACK */
+async function svcWayback(domain){
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  try { const res = await fetchTimeout(`https://archive.org/wayback/available?url=${encodeURIComponent(domain)}`, {}, 8000); const d = await res.json(); const snap = d.archived_snapshots?.closest; if (snap){ log('ok', 'Bulundu!'); log('', `URL: ${snap.url}`); log('', `Tarih: ${snap.timestamp}`); } else log('warn', 'Arşiv kaydı bulunamadı.'); log('info', `Tümü: https://web.archive.org/web/*/${domain}`); } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+/* URL */
+async function svcURLAnalyze(url){
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  try { const html = await relayGet(url, 12000); log('ok', `Boyut: ${html.length} karakter`); const t = html.match(/<title[^>]*>([^<]+)<\/title>/i); if (t) log('', 'Title: ' + t[1].trim()); const desc = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i); if (desc) log('', 'Description: ' + desc[1].trim()); log('', 'Linkler: ' + (html.match(/<a\s[^>]*href=/gi) || []).length); log('', 'Resimler: ' + (html.match(/<img\s/gi) || []).length); log('', 'Scriptler: ' + (html.match(/<script\s/gi) || []).length); } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+/* CVE */
+async function svcCVE(q){
+  try { const res = await fetchTimeout(`https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(q)}&resultsPerPage=8`, {}, 12000); if (!res.ok) throw new Error('HTTP ' + res.status); const d = await res.json(); const vulns = d.vulnerabilities || []; if (!vulns.length) return log('warn', 'Sonuç bulunamadı.'); log('ok', `Toplam ${d.totalResults}, ilk ${vulns.length}:`); vulns.forEach(v => { const c = v.cve; const desc = c.descriptions?.find(x => x.lang === 'en')?.value || ''; log('ok', c.id); log('', '   ' + desc.slice(0, 220)); }); } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+/* SECURITY */
+async function svcSecurity(url){
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  try { const html = await relayGet(url, 10000); log('', 'HTTPS referansı: ' + /https:\/\//i.test(html)); log('', 'Form var: ' + /<form/i.test(html)); log('', 'Script var: ' + /<script/i.test(html)); log('', 'iframe var: ' + /<iframe/i.test(html)); } catch (e){ log('err', 'Hata: ' + e.message); }
+}
+
+async function relayGet(url, timeout = 6000){
+  const relays = ['https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)];
+  for (const r of relays){ try { const res = await fetchTimeout(r, {}, timeout); if (res.ok) return await res.text(); } catch {} }
+  throw new Error('CORS relay başarısız');
+}
+
+/* PROXY */
+async function svcProxyFetch(){
+  log('info', '> GitHub kaynaklarından proxy çekiliyor...');
+  const sources = ['https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt', 'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks4.txt', 'https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt', 'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/http.txt'];
+  const all = [];
+  const results = await Promise.allSettled(sources.map(async (u, i) => { const res = await fetchTimeout(u, {}, 12000); if (!res.ok) throw new Error('HTTP ' + res.status); const text = await res.text(); const lines = text.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#') && /^[^:\s]+:\d{2,5}$/.test(x)); return { i, lines }; }));
+  results.forEach(r => { if (r.status === 'fulfilled'){ all.push(...r.value.lines); log('ok', `✓ Kaynak ${r.value.i + 1}: ${r.value.lines.length} proxy`); } else { log('err', `✗ Kaynak: ${r.reason.message}`); } });
+  const unique = [...new Set(all)]; DB.setProxies(unique);
+  log('ok', '════════════════════'); log('ok', `TOPLAM: ${unique.length} proxy kaydedildi`);
+  unique.slice(0, 20).forEach((p, i) => log('dim', `${i + 1}. ${p}`));
+  const blob = new Blob([unique.join('\n')], { type: 'text/plain' }); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'proxies.txt'; a.textContent = '[proxies.txt İndir]'; a.style.cssText = 'color:#4ade80;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:6px';
+  $('svcOutput').appendChild(a);
+}
+async function svcProxyList(){
+  const proxies = DB.getProxies();
+  log('info', `Kayıtlı proxy: ${proxies.length}`);
+  if (!proxies.length) return log('warn', 'Önce Proxy Çek çalıştır.');
+  proxies.slice(0, 100).forEach((p, i) => log('dim', `${i + 1}. ${p}`));
+  if (proxies.length > 100) log('dim', `... ve ${proxies.length - 100} tane daha`);
+  const blob = new Blob([proxies.join('\n')], { type: 'text/plain' }); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'proxies.txt'; a.textContent = '[proxies.txt İndir]'; a.style.cssText = 'color:#4ade80;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:6px';
+  $('svcOutput').appendChild(a);
+}
+
+/* MQTT */
 function initMQTT(){ if (typeof mqtt === 'undefined') return; try { const client = mqtt.connect('wss://broker.emqx.io:8084/mqtt', { clientId: 'hst_' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 3000, connectTimeout: 10000 }); state.mqtt = client; client.on('connect', () => { subscribePersonalTopic(); if (state.game.topic) client.subscribe(state.game.topic); }); client.on('message', (topic, payload) => { let msg; try { msg = JSON.parse(payload.toString()); } catch { return; } handleMQTTMessage(topic, msg); }); } catch {} }
 function personalTopic(code){ return 'hst_v5/user/' + safeTopicCode(code); }
 function subscribePersonalTopic(){ if (!state.mqtt || !state.user) return; state.mqtt.subscribe(personalTopic(state.user.friendCode)); }
 function saveSocial(){ if (!state.user) return; DB.saveSocial(state.user.email, { friends: state.friends, requests: state.requests }); }
 function handleMQTTMessage(topic, msg){ if (topic.startsWith('hst_v5/cam/')) { handleCamMessage(topic, msg); return; } if (topic === personalTopic(state.user.friendCode)){ if (msg.type === 'friend_request'){ if (!state.requests.find(r => r.code === msg.from.code)){ state.requests.push(msg.from); saveSocial(); toast(`👥 Arkadaşlık isteği: ${msg.from.username}`); if (state.currentService === 'friends') openFriends(); } } else if (msg.type === 'friend_accept'){ if (!state.friends.find(f => f.code === msg.from.code)){ state.friends.push({ ...msg.from, online: true }); saveSocial(); toast(`✅ ${msg.from.username} arkadaşlık isteğini kabul etti`); if (state.currentService === 'friends') openFriends(); } } else if (msg.type === 'game_invite'){ if (confirm(`🎮 ${msg.from.username} seni XOX oyununa davet ediyor!\nOda: ${msg.room}\nKatılmak istiyor musun?`)){ openService('games'); setTimeout(() => joinOnlineRoom(msg.room, msg.from.username), 150); } } } else if (topic.startsWith('hst_v5/xox/room/')){ handleRoomMessage(topic, msg); } else if (topic === 'hst_v5/xox/lobby'){ if (msg.type === 'search' && msg.code !== state.user.friendCode){ if (state.game.searching && !state.game.room){ if (state.user.friendCode > msg.code){ state.mqtt.unsubscribe('hst_v5/xox/lobby'); clearTimeout(state.game.searchTimer); state.game.searching = false; joinOnlineRoom(msg.room, msg.username); } } } } }
+
+/* ARKADAŞ */
 function openFriends(){ state.currentService = 'friends'; const panel = $('servicePanel'); panel.innerHTML = `<div class="service-title">👥 Arkadaşlar & Davet</div><div class="service-desc">Arkadaş kodun: <strong>${esc(state.user.friendCode)}</strong></div><form class="service-form" id="addFriendForm"><input type="text" id="friendCodeInput" placeholder="Arkadaş Kodu (örn: ruzgar#1234)" required><button type="submit">İSTEK GÖNDER</button></form><div style="margin-top:14px;"><div style="font-weight:700;margin-bottom:8px;color:#fbbf24;">📩 Gelen İstekler (${state.requests.length})</div><div id="reqList"></div></div><div style="margin-top:16px;"><div style="font-weight:700;margin-bottom:8px;color:#4ade80;">🤝 Arkadaşlarım (${state.friends.length})</div><div id="friendsList"></div></div><div class="service-output" id="svcOutput" style="margin-top:12px;">> MQTT durumu: ${state.mqtt?.connected ? 'Bağlı' : 'Bağlanıyor...'}</div>`; $('addFriendForm').addEventListener('submit', e => { e.preventDefault(); const code = $('friendCodeInput').value.trim(); if (!code || !code.includes('#')) return alert('Kod örn: kullanici#1234 şeklinde olmalı'); if (code === state.user.friendCode) return alert('Kendi kodunu ekleyemezsin'); const username = code.split('#')[0]; if (state.mqtt){ state.mqtt.publish(personalTopic(code), JSON.stringify({ type: 'friend_request', from: { username: state.user.username, code: state.user.friendCode } })); toast('Arkadaşlık isteği gönderildi'); } if (!state.friends.find(f => f.code === code)){ state.friends.push({ username, code, online: true, pending: true }); saveSocial(); openFriends(); } }); renderFriendLists(); }
 function renderFriendLists(){ const reqList = $('reqList'), fl = $('friendsList'); if (reqList){ reqList.innerHTML = state.requests.length ? '' : '<div style="color:#888;font-size:13px;">İstek yok.</div>'; state.requests.forEach((r, idx) => { const div = document.createElement('div'); div.className = 'friend-row'; div.innerHTML = `<div>${esc(r.username)} <span style="color:#888;">(${esc(r.code)})</span></div><div><button class="game-tab active" data-acc="${idx}">Kabul Et</button><button class="game-tab" data-rej="${idx}">Reddet</button></div>`; div.querySelector('[data-acc]').onclick = () => { if (!state.friends.find(f => f.code === r.code)) state.friends.push({ ...r, online: true }); state.requests.splice(idx, 1); saveSocial(); if (state.mqtt){ state.mqtt.publish(personalTopic(r.code), JSON.stringify({ type: 'friend_accept', from: { username: state.user.username, code: state.user.friendCode } })); } openFriends(); }; div.querySelector('[data-rej]').onclick = () => { state.requests.splice(idx, 1); saveSocial(); openFriends(); }; reqList.appendChild(div); }); } if (fl){ fl.innerHTML = state.friends.length ? '' : '<div style="color:#888;font-size:13px;">Henüz arkadaş yok.</div>'; state.friends.forEach(f => { const div = document.createElement('div'); div.className = 'friend-row'; div.innerHTML = `<div><span class="status-dot"></span>${esc(f.username)} <span style="color:#888;">(${esc(f.code)})</span></div><button class="game-tab active" data-inv="${esc(f.code)}">🎮 XOX Davet</button>`; div.querySelector('button').onclick = () => inviteFriendToXOX(f.code, f.username); fl.appendChild(div); }); } }
 function inviteFriendToXOX(code, name){ const room = 'XOX-' + Math.floor(1000 + Math.random() * 9000); openService('games'); setTimeout(() => { createOnlineRoom(room, true); if (state.mqtt){ state.mqtt.publish(personalTopic(code), JSON.stringify({ type: 'game_invite', from: { username: state.user.username, code: state.user.friendCode }, room })); } toast(`${name} adlı arkadaşına ${room} daveti gönderildi`); }, 100); }
+
+/* OYUN */
 function openGames(){ state.currentService = 'games'; const panel = $('servicePanel'); panel.innerHTML = `<div class="service-title">🎮 Oyun Alanı — XOX Arena</div><div class="service-desc">Bota karşı oyna, rakip bul veya oda koduyla arkadaşını davet et.</div><div class="game-tabs"><button class="game-tab active" id="tabAi">🤖 Tek Oyna (Bot)</button><button class="game-tab" id="tabFind">🔍 Rakip Bul (Online)</button><button class="game-tab" id="tabRoom">🔑 Oda Kur / Katıl</button></div><div id="gameControls"></div><div class="game-status" id="gameStatus">Bir mod seç.</div><div class="xox-board" id="xoxBoard"></div><div class="service-output" id="svcOutput">> XOX hazır...</div>`; $('tabAi').onclick = () => setupAi(); $('tabFind').onclick = () => setupFind(); $('tabRoom').onclick = () => setupRoom(); setupAi(); }
 function setActiveTab(id){ document.querySelectorAll('.game-tab').forEach(b => b.classList.remove('active')); const el = $(id); if (el) el.classList.add('active'); }
 function resetBoard(mode){ state.game.mode = mode; state.game.board = Array(9).fill(''); state.game.turn = 'X'; state.game.active = mode === 'ai'; state.game.myMark = 'X'; state.game.room = null; state.game.opponent = null; state.game.searching = false; clearTimeout(state.game.searchTimer); if (state.mqtt && state.game.topic){ state.mqtt.unsubscribe(state.game.topic); state.game.topic = null; } }
@@ -309,7 +400,7 @@ function minimaxRoot(newBoard, player){ let bestScore = -Infinity, bestMove = 0;
 function minimax(board, depth, isMax){ const w = getWinner(board); if (w === 'O') return 10 - depth; if (w === 'X') return depth - 10; if (!board.includes('')) return 0; if (isMax){ let best = -Infinity; for (let i = 0; i < 9; i++){ if (board[i] === ''){ board[i] = 'O'; best = Math.max(best, minimax(board, depth + 1, false)); board[i] = ''; } } return best; } else { let best = Infinity; for (let i = 0; i < 9; i++){ if (board[i] === ''){ board[i] = 'X'; best = Math.min(best, minimax(board, depth + 1, true)); board[i] = ''; } } return best; } }
 function getWinner(b){ for (const l of WIN_LINES){ if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return b[l[0]]; } return null; }
 
-/* KAMERA / MİKROFON */
+/* KAMERA */
 function openCamLink(){ state.currentService = 'camlink'; const panel = $('servicePanel'); panel.innerHTML = `<div class="service-title">📸 Kamera URL Oluşturucu</div><div class="service-desc">Link oluştur, hedefe gönder. Hedef linki açtığında 2+2 sorusu, sonra kamera/mikrofon izni. 5 saniye boyunca fotoğraf/ses akar, sonra kapanır.</div><div class="service-form" style="margin-bottom:14px;"><button type="button" id="genCamLink">LİNK OLUŞTUR</button></div><div id="camLinkBox"></div><div style="font-weight:700;margin-top:16px;margin-bottom:8px;color:#4ade80;">📷 Gelen Fotoğraflar <span class="cam-counter" id="camPhotoCount">0</span></div><div id="camPhotos" class="cam-photo-grid"></div><div style="font-weight:700;margin-top:16px;margin-bottom:8px;color:#60a5fa;">🎤 Gelen Ses Kayıtları <span class="cam-counter" id="camAudioCount">0</span></div><div id="camAudios"></div><div style="font-weight:700;margin-top:16px;margin-bottom:8px;color:#fbbf24;">📡 Cihaz Bilgisi</div><div id="camDeviceInfo" class="service-output" style="max-height:300px;">> Hedeften cihaz bilgisi bekleniyor...</div><div class="service-output" id="svcOutput">> Link oluştur, sonra gelen veriler burada listelenir.</div>`; $('genCamLink').onclick = generateCamLink; if (state.cam.session){ showCamLink(state.cam.session); updateCamCounters(); } }
 function generateCamLink(){ if (state.cam.session && state.mqtt){ try { state.mqtt.unsubscribe('hst_v5/cam/' + state.cam.session); } catch {} } const sessionId = 'c' + Math.random().toString(36).slice(2, 12); state.cam.session = sessionId; state.cam.photoCount = 0; state.cam.audioCount = 0; if (state.mqtt) state.mqtt.subscribe('hst_v5/cam/' + sessionId); $('camPhotos').innerHTML = ''; $('camAudios').innerHTML = ''; const di = $('camDeviceInfo'); if (di) di.textContent = '> Hedeften cihaz bilgisi bekleniyor...'; updateCamCounters(); showCamLink(sessionId); log('ok', '✓ Session: ' + sessionId + ' — MQTT dinleniyor'); }
 function showCamLink(sessionId){ const baseUrl = location.href.split('#')[0]; const link = baseUrl + '#c=' + encodeCamSession(sessionId); const box = $('camLinkBox'); if (!box) return; box.innerHTML = `<div class="cam-link-box"><div style="font-weight:700;margin-bottom:8px;">🔗 Paylaşılacak Link:</div><div class="cam-link-url" id="camLinkUrl">${esc(link)}</div><button type="button" id="copyCamLink" class="btn-secondary" style="margin-top:0;padding:10px;">📋 Linki Kopyala</button><div style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.5;">Hedef linki açtığında önce "2+2" sorusu sorulur. Doğru cevap + "Evet" sonrası tarayıcı kamera + mikrofon izni ister. İzin verirse 5 saniye boyunca fotoğraf ve ses kayıtları akar, sonra kamera/mikrofon kapanır.</div></div>`; $('copyCamLink').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Link kopyalandı!')); }; }
