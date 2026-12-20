@@ -4,46 +4,58 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#E30A17">
-<title>Hapsolmusum Tool v4.0 | 8cu9</title>
+<title>Hapsolmusum Tool v5.0 | 8cu9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 
-<!-- AUTH SCREEN -->
+<!-- AUTH -->
 <div id="authScreen" class="auth-screen">
   <div class="auth-container">
     <div class="auth-tabs">
       <button class="tab-btn active" data-tab="login">GİRİŞ YAP</button>
       <button class="tab-btn" data-tab="register">KAYIT OL</button>
     </div>
+
     <form id="loginForm" class="auth-form active">
       <div class="logo">
         <div class="logo-icon">H</div>
         <h1>HAPSOLMUSUM TOOL</h1>
-        <p class="subtitle">v4.0 • made by 8cu9</p>
+        <p class="subtitle">v5.0 • made by 8cu9</p>
       </div>
-      <div class="input-group"><input type="email" id="loginEmail" placeholder="E-posta" required></div>
       <div class="input-group">
-        <input type="password" id="loginPassword" placeholder="Şifre" required>
+        <input type="email" id="loginEmail" placeholder="E-posta" autocomplete="email" required>
+      </div>
+      <div class="input-group">
+        <input type="password" id="loginPassword" placeholder="Şifre" autocomplete="current-password" required>
         <button type="button" class="eye-btn" data-target="loginPassword">👁</button>
       </div>
       <button type="submit" class="btn-primary">GİRİŞ YAP</button>
     </form>
+
     <form id="registerForm" class="auth-form">
       <div class="logo">
         <div class="logo-icon">H</div>
         <h1>KAYIT OL</h1>
+        <p class="subtitle">Hapsolmusum Tool'a katıl</p>
       </div>
-      <div class="input-group"><input type="email" id="regEmail" placeholder="E-posta" required></div>
-      <div class="input-group"><input type="text" id="regUsername" placeholder="Kullanıcı Adı" required></div>
+      <div class="input-group">
+        <input type="email" id="regEmail" placeholder="E-posta" required>
+      </div>
+      <div class="input-group">
+        <input type="text" id="regUsername" placeholder="Kullanıcı Adı" required>
+      </div>
       <div class="input-group">
         <input type="password" id="regPassword" placeholder="Şifre" required>
         <button type="button" class="eye-btn" data-target="regPassword">👁</button>
       </div>
-      <div class="strength-meter"><div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div><span class="strength-text" id="strengthText">Şifre gücü: -</span></div>
+      <div class="strength-meter">
+        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+        <span class="strength-text" id="strengthText">Şifre gücü: -</span>
+      </div>
       <div class="input-group">
         <input type="password" id="regPasswordConfirm" placeholder="Şifre Tekrar" required>
         <button type="button" class="eye-btn" data-target="regPasswordConfirm">👁</button>
@@ -58,9 +70,19 @@
 <div id="verifyModal" class="modal-overlay">
   <div class="modal-box">
     <h2>📧 E-posta Doğrulama</h2>
-    <div class="demo-code">Kod: <span id="demoCode">------</span></div>
+    <p class="muted">6 haneli kodu gir. Kod aşağıda da gösteriliyor.</p>
+    <div class="demo-code">
+      Kod: <span id="demoCode">------</span>
+      <button id="copyCodeBtn" class="mini-btn">Kopyala</button>
+      <div class="demo-hint" id="mailStatus">E-posta gönderimi deneniyor...</div>
+    </div>
     <div class="otp-inputs" id="otpInputs">
-      <input type="text" maxlength="1" inputmode="numeric"><input type="text" maxlength="1" inputmode="numeric"><input type="text" maxlength="1" inputmode="numeric"><input type="text" maxlength="1" inputmode="numeric"><input type="text" maxlength="1" inputmode="numeric"><input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
     </div>
     <div class="modal-actions">
       <button id="verifyBtn" class="btn-primary">DOĞRULA</button>
@@ -70,11 +92,15 @@
   </div>
 </div>
 
-<!-- MAIN APP -->
+<!-- APP -->
 <div id="appScreen" class="app-screen">
   <header class="app-header">
-    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
-    <div class="header-title"><span class="brand">HAPSOLMUSUM TOOL</span></div>
+    <button class="hamburger" id="hamburger" aria-label="Menü">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="header-title">
+      <span class="brand">HAPSOLMUSUM TOOL</span>
+    </div>
     <div class="header-right">
       <span id="welcomeText" class="welcome-text"></span>
       <button id="logoutBtn" class="logout-btn">Çıkış</button>
@@ -85,18 +111,18 @@
     <div class="menu-header">
       <div class="menu-user" id="menuUser">-</div>
       <div class="menu-role" id="menuRole">-</div>
-      <div class="menu-friend-code">Kod: <span id="menuFriendCode">-</span></div>
+      <div class="menu-friend-code">Kod: <span id="menuFriendCode">-</span>
+        <button id="copyFriendCode" class="mini-btn">Kopyala</button>
+      </div>
     </div>
     <ul class="menu-list">
-      <li data-service="smm">🚀 SMM Panel (78 Servis)</li>
-      <li data-service="smsbomb">📲 SMS Bomb (SendSms)</li>
-      <li data-service="sports">⚽ Maç Merkezi & Oranlar</li>
+      <li data-service="smm">🚀 Hapsolmusum SMM</li>
       <li data-service="games">🎮 Oyun Alanı (XOX Online)</li>
       <li data-service="friends">👥 Arkadaşlar & Davet</li>
       <li class="menu-divider">OSINT & Araçlar</li>
-      <li data-service="proxy-fetch">🌐 Proxy Çek</li>
-      <li data-service="proxy-check">✓ Proxy Checker</li>
-      <li data-service="username">👤 Username Check</li>
+      <li data-service="proxy-fetch">🌐 Proxy Çek (5+ Kaynak)</li>
+      <li data-service="proxy-check">✓ Proxy Listesi / Kontrol</li>
+      <li data-service="username">👤 Username Check (60+)</li>
       <li data-service="dns">🔍 DNS + WHOIS</li>
       <li data-service="geoip">📍 IP Geolocation</li>
       <li data-service="subdomain">🌳 Subdomain Enum</li>
@@ -109,13 +135,15 @@
       <li data-service="security">🛡 Security Headers</li>
     </ul>
   </nav>
+
   <div id="menuBackdrop" class="menu-backdrop"></div>
 
   <main class="app-main">
     <div id="servicePanel" class="service-panel">
       <div class="welcome-card">
         <h2>Hoş Geldiniz! 👋</h2>
-        <p>Hamburger menüden SMM, SMS Bomb, Maç Merkezi, Oyunlar ve OSINT araçlarına ulaşabilirsiniz.</p>
+        <p>Soldaki menüden Hapsolmusum SMM, Oyun Alanı, Arkadaşlar ve OSINT araçlarına ulaşabilirsin.</p>
+        <p class="hint">☰ Soldaki menüden bir hizmet seç.</p>
       </div>
     </div>
   </main>
@@ -123,17 +151,34 @@
 
 <!-- MUSIC PLAYER -->
 <div id="musicPlayer" class="music-player">
-  <button class="notch-btn" id="musicToggle">♪</button>
+  <button class="notch-btn" id="musicToggle" title="Müzik">♪</button>
   <div class="player-panel" id="playerPanel">
-    <div class="player-title">🎵 CEZA</div>
-    <button id="playPauseBtn" class="player-btn">▶</button>
-    <div class="speed-control"><label>Hız</label><input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1"><span id="speedValue">1.0x</span></div>
-    <button id="loopBtn" class="player-btn active">🔁</button>
+    <div class="player-title" id="musicName">🎵 Müzik</div>
+    <div class="player-row">
+      <button id="playPauseBtn" class="player-btn">▶</button>
+      <button id="loopBtn" class="player-btn active" title="Tekrar">🔁</button>
+      <label class="player-btn file-btn" title="Telefondan MP3 Seç">📂
+        <input type="file" id="musicFileInput" accept="audio/*" hidden>
+      </label>
+    </div>
+    <div class="speed-control">
+      <label>Hız</label>
+      <input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1">
+      <span id="speedValue">1.0x</span>
+    </div>
+    <div class="speed-control">
+      <label>Ses</label>
+      <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="0.6">
+    </div>
+    <div class="music-progress">
+      <div class="music-progress-fill" id="musicProgressFill"></div>
+    </div>
   </div>
 </div>
-<audio id="bgMusic" src="ceza.mp3" loop preload="auto"></audio>
+
+<audio id="bgMusic" preload="auto" loop></audio>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
-<script src="script.js?v=4"></script>
+<script src="script.js?v=6"></script>
 </body>
 </html>
