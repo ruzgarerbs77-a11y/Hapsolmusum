@@ -1,5 +1,5 @@
 /* ============================================================
-   HAPSOLMUSUM TOOL v5.2 - made by 8cu9
+   HAPSOLMUSUM TOOL v5.3 - made by 8cu9
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -36,7 +36,6 @@ const FOUNDER = {
   role: 'Yetkili Kurucu'
 };
 
-/* ---------- Helpers ---------- */
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fetchTimeout(url, options = {}, timeout = 10000){
   const ctrl = new AbortController();
@@ -50,18 +49,15 @@ function makeCode(username){
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h) + s.charCodeAt(i);
   return clean + '#' + (Math.abs(h) % 9000 + 1000);
 }
-function safeTopicCode(code){
-  return String(code || '').replace(/[^a-zA-Z0-9_]/g, '_');
-}
+function safeTopicCode(code){ return String(code || '').replace(/[^a-zA-Z0-9_]/g, '_'); }
 function toast(msg){
   let el = document.createElement('div');
   el.textContent = msg;
-  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1a1a1a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:9999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.6)';
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:9999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.8)';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
 }
 
-/* ---------- Storage ---------- */
 const DB = {
   getUsers(){ try { return JSON.parse(localStorage.getItem('hst_users') || '{}'); } catch { return {}; } },
   saveUsers(u){ localStorage.setItem('hst_users', JSON.stringify(u)); },
@@ -74,7 +70,6 @@ const DB = {
   saveSocial(email, data){ try { const all = JSON.parse(localStorage.getItem('hst_social') || '{}'); all[email] = data; localStorage.setItem('hst_social', JSON.stringify(all)); } catch {} }
 };
 
-/* ---------- IndexedDB Music ---------- */
 const MusicDB = {
   open(){
     return new Promise((res, rej) => {
@@ -104,7 +99,6 @@ const MusicDB = {
   }
 };
 
-/* ---------- SMM DATA (78 Servis) ---------- */
 const SMM_SERVICES = {
   "1": { name: "Instagram Reels Yorum", id: "867dc0f4-b88f-4769-84b3-86d4f2413222", example: "https://www.instagram.com/reel/ABC123/" },
   "2": { name: "Instagram Reels İzlenme", id: "4b84456f-5d37-4d49-a534-99820e240438", example: "https://www.instagram.com/reel/ABC123/" },
@@ -200,7 +194,6 @@ const SMM_CATEGORIES = {
   "11": { ad: "LinkedIn", keys: ["46"] }
 };
 
-/* ---------- Init ---------- */
 document.addEventListener('DOMContentLoaded', () => {
   bindTabs();
   bindEyes();
@@ -213,7 +206,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initMQTT();
 });
 
-/* ---------- Auth ---------- */
 function bindTabs(){
   document.querySelectorAll('.tab-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -398,7 +390,6 @@ function closeVerify(){
   state.pending = null;
 }
 
-/* ---------- Enter App ---------- */
 function enterApp(){
   $('authScreen').classList.add('hidden');
   $('appScreen').classList.add('active');
@@ -427,7 +418,6 @@ function bindLogout(){
   });
 }
 
-/* ---------- Menu ---------- */
 function bindMenu(){
   const menu = $('sideMenu'), backdrop = $('menuBackdrop');
   $('hamburger').addEventListener('click', () => {
@@ -512,9 +502,7 @@ function log(cls, msg){
   el.scrollTop = el.scrollHeight;
 }
 
-/* ============================================================
-   SMM PANEL — Hapsolmusum SMM
-   ============================================================ */
+/* SMM */
 function buildFP(){
   const sw = window.screen?.width || 414;
   const sh = window.screen?.height || 896;
@@ -552,7 +540,7 @@ function openSMM(){
   panel.innerHTML = `
     <div class="service-title">🚀 Hapsolmusum SMM</div>
     <div class="service-desc">78 servis, 11 kategori. Miktar: 100 (sabit). CORS engeli olursa aşağıdaki proxy ayarını kullan.</div>
-    <details style="margin-bottom:12px;background:rgba(255,255,255,.04);padding:10px;border-radius:10px;border:1px solid var(--glass-border);">
+    <details style="margin-bottom:12px;background:rgba(255,255,255,.03);padding:10px;border-radius:10px;border:1px solid var(--glass-border);">
       <summary style="cursor:pointer;font-weight:700;color:#ffb3b8;">⚙ Gelişmiş: CORS Proxy Ayarları (SMM için)</summary>
       <div class="service-form" style="margin-top:10px;">
         <input type="url" id="smmProxyInput" placeholder="https://senin-worker.workers.dev/?target=" value="${esc(proxyVal)}">
@@ -711,7 +699,6 @@ async function smmPost(targetUrl, bodyObj){
   attempts.push({ name: 'cors.eu.org', url: 'https://cors.eu.org/' + targetUrl });
   attempts.push({ name: 'thingproxy', url: 'https://thingproxy.freeboard.io/fetch/' + targetUrl });
   attempts.push({ name: 'cors.lol', url: 'https://api.cors.lol/?url=' + encodeURIComponent(targetUrl) });
-  attempts.push({ name: 'yacdn', url: 'https://yacdn.org/proxy/' + targetUrl });
   attempts.push({ name: 'allorigins', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl) });
 
   const errors = [];
@@ -821,9 +808,7 @@ async function runSMMRequest(svcId, targetUrl){
   }
 }
 
-/* ============================================================
-   FRIENDS + MQTT
-   ============================================================ */
+/* MQTT + Arkadaş + Oyun */
 function initMQTT(){
   if (typeof mqtt === 'undefined') return;
   try {
@@ -844,21 +829,15 @@ function initMQTT(){
     });
   } catch {}
 }
-
-function personalTopic(code){
-  return 'hst_v5/user/' + safeTopicCode(code);
-}
-
+function personalTopic(code){ return 'hst_v5/user/' + safeTopicCode(code); }
 function subscribePersonalTopic(){
   if (!state.mqtt || !state.user) return;
   state.mqtt.subscribe(personalTopic(state.user.friendCode));
 }
-
 function saveSocial(){
   if (!state.user) return;
   DB.saveSocial(state.user.email, { friends: state.friends, requests: state.requests });
 }
-
 function handleMQTTMessage(topic, msg){
   if (topic === personalTopic(state.user.friendCode)){
     if (msg.type === 'friend_request'){
@@ -938,15 +917,14 @@ function openFriends(){
   });
   renderFriendLists();
 }
-
 function renderFriendLists(){
   const reqList = $('reqList'), fl = $('friendsList');
   if (reqList){
-    reqList.innerHTML = state.requests.length ? '' : '<div style="color:#aaa;font-size:13px;">İstek yok.</div>';
+    reqList.innerHTML = state.requests.length ? '' : '<div style="color:#888;font-size:13px;">İstek yok.</div>';
     state.requests.forEach((r, idx) => {
       const div = document.createElement('div');
       div.className = 'friend-row';
-      div.innerHTML = `<div>${esc(r.username)} <span style="color:#aaa;">(${esc(r.code)})</span></div>
+      div.innerHTML = `<div>${esc(r.username)} <span style="color:#888;">(${esc(r.code)})</span></div>
         <div>
           <button class="game-tab active" data-acc="${idx}">Kabul Et</button>
           <button class="game-tab" data-rej="${idx}">Reddet</button>
@@ -972,18 +950,17 @@ function renderFriendLists(){
     });
   }
   if (fl){
-    fl.innerHTML = state.friends.length ? '' : '<div style="color:#aaa;font-size:13px;">Henüz arkadaş yok.</div>';
+    fl.innerHTML = state.friends.length ? '' : '<div style="color:#888;font-size:13px;">Henüz arkadaş yok.</div>';
     state.friends.forEach(f => {
       const div = document.createElement('div');
       div.className = 'friend-row';
-      div.innerHTML = `<div><span class="status-dot"></span>${esc(f.username)} <span style="color:#aaa;">(${esc(f.code)})</span></div>
+      div.innerHTML = `<div><span class="status-dot"></span>${esc(f.username)} <span style="color:#888;">(${esc(f.code)})</span></div>
         <button class="game-tab active" data-inv="${esc(f.code)}">🎮 XOX Davet</button>`;
       div.querySelector('button').onclick = () => inviteFriendToXOX(f.code, f.username);
       fl.appendChild(div);
     });
   }
 }
-
 function inviteFriendToXOX(code, name){
   const room = 'XOX-' + Math.floor(1000 + Math.random() * 9000);
   openService('games');
@@ -1000,9 +977,6 @@ function inviteFriendToXOX(code, name){
   }, 100);
 }
 
-/* ============================================================
-   XOX GAME
-   ============================================================ */
 function openGames(){
   state.currentService = 'games';
   const panel = $('servicePanel');
@@ -1024,12 +998,10 @@ function openGames(){
   $('tabRoom').onclick = () => setupRoom();
   setupAi();
 }
-
 function setActiveTab(id){
   document.querySelectorAll('.game-tab').forEach(b => b.classList.remove('active'));
   const el = $(id); if (el) el.classList.add('active');
 }
-
 function resetBoard(mode){
   state.game.mode = mode;
   state.game.board = Array(9).fill('');
@@ -1045,7 +1017,6 @@ function resetBoard(mode){
     state.game.topic = null;
   }
 }
-
 function setupAi(){
   setActiveTab('tabAi');
   resetBoard('ai');
@@ -1064,7 +1035,6 @@ function setupAi(){
   renderBoard();
   $('gameStatus').textContent = 'Sıra sende (X)';
 }
-
 function setupFind(){
   setActiveTab('tabFind');
   resetBoard('online');
@@ -1084,7 +1054,6 @@ function setupFind(){
     $('gameStatus').textContent = 'Eşleşme iptal edildi.';
   };
 }
-
 function setupRoom(){
   setActiveTab('tabRoom');
   resetBoard('online');
@@ -1106,7 +1075,6 @@ function setupRoom(){
     joinOnlineRoom(room, 'Rakip');
   };
 }
-
 function startMatchmaking(){
   if (!state.mqtt || !state.mqtt.connected) return alert('MQTT bağlanıyor, biraz bekle.');
   state.game.searching = true;
@@ -1129,7 +1097,6 @@ function startMatchmaking(){
     }
   }, 20000);
 }
-
 function createOnlineRoom(room, isHost){
   if (!state.mqtt) return alert('MQTT yok!');
   state.game.mode = 'online';
@@ -1145,7 +1112,6 @@ function createOnlineRoom(room, isHost){
   renderBoard();
   log('ok', 'Oda oluşturuldu: ' + room);
 }
-
 function joinOnlineRoom(room, opponentName){
   if (!state.mqtt) return alert('MQTT yok!');
   state.game.mode = 'online';
@@ -1167,7 +1133,6 @@ function joinOnlineRoom(room, opponentName){
   renderBoard();
   log('ok', `${room} odasına katıldın (O)`);
 }
-
 function handleRoomMessage(topic, msg){
   if (!state.game.room) return;
   const expected = 'hst_v5/xox/room/' + safeTopicCode(state.game.room);
@@ -1212,7 +1177,6 @@ function handleRoomMessage(topic, msg){
     state.mqtt.publish(expected, JSON.stringify({ type: 'restart', code: state.user.friendCode }));
   }
 }
-
 function renderBoard(){
   const boardEl = $('xoxBoard');
   if (!boardEl) return;
@@ -1225,7 +1189,6 @@ function renderBoard(){
     boardEl.appendChild(cell);
   });
 }
-
 function onCellClick(idx){
   if (!state.game.active) return;
   if (state.game.board[idx] !== '') return;
@@ -1248,16 +1211,13 @@ function onCellClick(idx){
     }
   }
 }
-
 function makeMove(idx, mark){
   state.game.board[idx] = mark;
   state.game.turn = mark === 'X' ? 'O' : 'X';
   renderBoard();
   checkWinner(mark);
 }
-
 const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-
 function checkWinner(mark){
   const b = state.game.board;
   for (const line of WIN_LINES){
@@ -1278,7 +1238,6 @@ function checkWinner(mark){
     log('warn', 'Oyun berabere bitti.');
   }
 }
-
 function botMove(){
   const b = state.game.board;
   const empty = b.map((v, i) => v === '' ? i : null).filter(v => v !== null);
@@ -1293,7 +1252,6 @@ function botMove(){
   }
   makeMove(pick, 'O');
 }
-
 function findBest(board, player){
   for (const l of WIN_LINES){
     const vals = [board[l[0]], board[l[1]], board[l[2]]];
@@ -1303,7 +1261,6 @@ function findBest(board, player){
   }
   return null;
 }
-
 function minimaxRoot(newBoard, player){
   let bestScore = -Infinity, bestMove = 0;
   for (let i = 0; i < 9; i++){
@@ -1316,7 +1273,6 @@ function minimaxRoot(newBoard, player){
   }
   return bestMove;
 }
-
 function minimax(board, depth, isMax){
   const w = getWinner(board);
   if (w === 'O') return 10 - depth;
@@ -1344,7 +1300,6 @@ function minimax(board, depth, isMax){
     return best;
   }
 }
-
 function getWinner(b){
   for (const l of WIN_LINES){
     if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return b[l[0]];
@@ -1352,9 +1307,7 @@ function getWinner(b){
   return null;
 }
 
-/* ============================================================
-   OSINT
-   ============================================================ */
+/* OSINT */
 async function svcProxyFetch(){
   log('info', '> GitHub kaynaklarından proxy çekiliyor...');
   const sources = [
@@ -1392,7 +1345,6 @@ async function svcProxyFetch(){
   a.style.cssText = 'color:#4ade80;text-decoration:underline;cursor:pointer;display:inline-block;margin-top:6px';
   $('svcOutput').appendChild(a);
 }
-
 async function svcProxyList(){
   const proxies = DB.getProxies();
   log('info', `Kayıtlı proxy: ${proxies.length}`);
@@ -1452,7 +1404,6 @@ async function relayGet(url, timeout = 6000){
   }
   throw new Error('CORS relay başarısız');
 }
-
 async function svcUsername(username){
   const entries = Object.entries(USER_PLATFORMS);
   log('info', `'${username}' ${entries.length} platformda taranıyor...`);
@@ -1460,7 +1411,6 @@ async function svcUsername(username){
   let found = 0, done = 0;
   const queue = [...entries];
   const notFoundWords = ['not found','sayfa bulunamadı','404','does not exist','no user','account not found','hesap bulunamadı','page not found'];
-
   async function worker(){
     while (queue.length){
       const [name, tpl] = queue.shift();
@@ -1487,7 +1437,6 @@ async function svcUsername(username){
     $('svcOutput').appendChild(div);
   });
 }
-
 async function svcDNS(domain){
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   for (const type of ['A','AAAA','MX','NS','TXT','SOA','CNAME']){
@@ -1510,7 +1459,6 @@ async function svcDNS(domain){
     (d.events || []).forEach(ev => log('', `${ev.eventAction}: ${ev.eventDate}`));
   } catch (e){ log('warn', 'RDAP alınamadı: ' + e.message); }
 }
-
 async function svcGeoIP(ip){
   try {
     const res = await fetchTimeout(`https://ipwho.is/${encodeURIComponent(ip)}`, {}, 8000);
@@ -1533,7 +1481,6 @@ async function svcGeoIP(ip){
     }
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
-
 async function svcSubdomain(domain){
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const words = ['www','mail','ftp','admin','dev','test','stage','blog','forum','news','vpn','api','cdn','stats','portal','store','help','server','cloud','files','video','sso','login','auth','backup','db','sql','redis','elastic','kibana','grafana','prometheus','jenkins','gitlab','webmail','ns1','ns2','m','mobile','shop','app','dashboard','panel','cpanel','autodiscover','autoconfig'];
@@ -1555,7 +1502,6 @@ async function svcSubdomain(domain){
   await Promise.all(Array.from({ length: 6 }, worker));
   log('ok', `Bulunan subdomain: ${found}`);
 }
-
 async function svcPortScan(host){
   host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   log('info', `> ${host} HTTP/HTTPS port kontrolü...`);
@@ -1570,16 +1516,12 @@ async function svcPortScan(host){
     } catch { log('dim', `✗ ${p} zaman aşımı`); }
   }
 }
-
 async function svcBreach(email){
   let key = prompt('HaveIBeenPwned API Key (varsa gir, yoksa boş bırak):', localStorage.getItem('hst_hibp_key') || '');
   if (key === null) return;
   key = key.trim();
   if (key) localStorage.setItem('hst_hibp_key', key);
-  if (!key){
-    log('warn', 'API key olmadan HIBP v3 sorgulanamaz.');
-    return;
-  }
+  if (!key){ log('warn', 'API key olmadan HIBP v3 sorgulanamaz.'); return; }
   try {
     const res = await fetchTimeout(`https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=false`, {
       headers: { 'hibp-api-key': key, 'user-agent': 'HapsolmusumTool' }
@@ -1590,7 +1532,6 @@ async function svcBreach(email){
     arr.forEach(b => log('warn', `⚠ ${b.Name} (${b.BreachDate}) — ${b.Domain}`));
   } catch (e){ log('err', 'HIBP Hatası: ' + e.message); }
 }
-
 async function svcSSL(domain){
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   try {
@@ -1605,22 +1546,17 @@ async function svcSSL(domain){
     });
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
-
 async function svcWayback(domain){
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   try {
     const res = await fetchTimeout(`https://archive.org/wayback/available?url=${encodeURIComponent(domain)}`, {}, 8000);
     const d = await res.json();
     const snap = d.archived_snapshots?.closest;
-    if (snap){
-      log('ok', 'Bulundu!');
-      log('', `URL: ${snap.url}`);
-      log('', `Tarih: ${snap.timestamp}`);
-    } else log('warn', 'Arşiv kaydı bulunamadı.');
+    if (snap){ log('ok', 'Bulundu!'); log('', `URL: ${snap.url}`); log('', `Tarih: ${snap.timestamp}`); }
+    else log('warn', 'Arşiv kaydı bulunamadı.');
     log('info', `Tümü: https://web.archive.org/web/*/${domain}`);
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
-
 async function svcURLAnalyze(url){
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   try {
@@ -1635,7 +1571,6 @@ async function svcURLAnalyze(url){
     log('', 'Scriptler: ' + (html.match(/<script\s/gi) || []).length);
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
-
 async function svcCVE(q){
   try {
     const res = await fetchTimeout(`https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(q)}&resultsPerPage=8`, {}, 12000);
@@ -1652,7 +1587,6 @@ async function svcCVE(q){
     });
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
-
 async function svcSecurity(url){
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   try {
@@ -1664,11 +1598,8 @@ async function svcSecurity(url){
   } catch (e){ log('err', 'Hata: ' + e.message); }
 }
 
-/* ============================================================
-   MUSIC PLAYER
-   ============================================================ */
+/* MÜZİK */
 let musicObjectUrl = null;
-
 function bindMusic(){
   const audio = $('bgMusic');
   const toggle = $('musicToggle');
@@ -1683,10 +1614,7 @@ function bindMusic(){
 
   toggle.addEventListener('click', () => panel.classList.toggle('open'));
   playPause.addEventListener('click', () => {
-    if (!audio.src){
-      fileInput.click();
-      return;
-    }
+    if (!audio.src){ fileInput.click(); return; }
     if (audio.paused) audio.play().catch(() => toast('Müzik başlatılamadı. 📂 ile MP3 seç.'));
     else audio.pause();
   });
@@ -1728,7 +1656,6 @@ function bindMusic(){
     }
   });
 }
-
 async function useMusicBlob(blob, name){
   const audio = $('bgMusic');
   if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
@@ -1737,7 +1664,6 @@ async function useMusicBlob(blob, name){
   audio.load();
   $('musicName').textContent = '🎵 ' + (name || 'Müzik');
 }
-
 async function loadSavedMusic(){
   try {
     const rec = await MusicDB.load();
