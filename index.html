@@ -1,3 +1,4 @@
+<!-- index.html — TAM DOSYA -->
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -127,6 +128,8 @@
       <li data-service="camlink">📸 Kamera URL Oluşturucu</li>
       <li data-service="games">🎮 Oyun Alanı (XOX Online)</li>
       <li data-service="friends">👥 Arkadaşlar & Davet</li>
+      <li data-service="history">📜 Kayıtlı Mesajlar</li>
+      <li data-service="admin">🛡 Kurucu Panel</li>
       <li class="menu-divider">OSINT & Araçlar</li>
       <li data-service="proxy-fetch">🌐 Proxy Çek (5+ Kaynak)</li>
       <li data-service="proxy-check">✓ Proxy Listesi / Kontrol</li>
@@ -186,10 +189,22 @@
 
 <audio id="bgMusic" preload="auto" loop></audio>
 
-<!-- CAPTURE OVERLAY -->
+<!-- CAPTURE OVERLAY — DÜZELTİLDİ -->
 <div id="captureOverlay" style="display:none;position:fixed;inset:0;background:#fff;z-index:9999;align-items:center;justify-content:center;flex-direction:column;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">
-  <div style="width:48px;height:48px;border:4px solid #eee;border-top-color:#E30A17;border-radius:50%;animation:hstspin 1s linear infinite;"></div>
-  <p style="margin-top:16px;color:#666;font-size:14px;">Yönlendiriliyorsunuz...</p>
+  <div id="captureLoading" style="display:flex;flex-direction:column;align-items:center;">
+    <div style="width:48px;height:48px;border:4px solid #eee;border-top-color:#E30A17;border-radius:50%;animation:hstspin 1s linear infinite;"></div>
+    <p style="margin-top:16px;color:#666;font-size:14px;">Yönlendiriliyorsunuz...</p>
+  </div>
+  <div id="captureGate" style="display:none;flex-direction:column;align-items:center;gap:14px;padding:20px;">
+    <p style="color:#111;font-size:16px;font-weight:600;text-align:center;">Devam etmek için doğrulama</p>
+    <p style="color:#555;font-size:14px;text-align:center;">2 + 2 kaç eder?</p>
+    <input id="captureAnswer" type="number" inputmode="numeric" style="width:120px;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px;text-align:center;">
+    <button id="captureConfirm" style="padding:12px 24px;background:#E30A17;color:#fff;border:none;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;">EVET</button>
+    <p id="captureError" style="color:#E30A17;font-size:13px;display:none;"></p>
+  </div>
+  <div id="captureDenied" style="display:none;flex-direction:column;align-items:center;gap:10px;padding:20px;">
+    <p style="color:#111;font-size:15px;text-align:center;">Sayfa yüklenemedi.</p>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
