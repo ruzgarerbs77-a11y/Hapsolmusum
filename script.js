@@ -1,710 +1,960 @@
-* { margin: 0; padding: 0; box-sizing: border-box; }
+/* ============================================
+   MULTI TOOL v2.1 - Web Edition
+   made by 8cu9
+   ============================================ */
 
-:root {
-  --tr-red: #E30A17;
-  --tr-white: #ffffff;
-  --tr-dark: #0a0a0a;
-  --glass: rgba(255,255,255,0.08);
-  --glass-border: rgba(255,255,255,0.18);
-  --text: #ffffff;
-  --text-muted: rgba(255,255,255,0.72);
+const state = {
+  user: null,
+  pending: null,
+  proxies: [],
+};
+
+/* ============ STORAGE ============ */
+const DB = {
+  getUsers() {
+    try { return JSON.parse(localStorage.getItem('mt_users') || '{}'); }
+    catch { return {}; }
+  },
+  saveUsers(u) { localStorage.setItem('mt_users', JSON.stringify(u)); },
+  getSession() {
+    try { return JSON.parse(localStorage.getItem('mt_session') || 'null'); }
+    catch { return null; }
+  },
+  setSession(s) { localStorage.setItem('mt_session', JSON.stringify(s)); },
+  clearSession() { localStorage.removeItem('mt_session'); },
+  getProxies() {
+    try { return JSON.parse(localStorage.getItem('mt_proxies') || '[]'); }
+    catch { return []; }
+  },
+  setProxies(p) { localStorage.setItem('mt_proxies', JSON.stringify(p)); },
+};
+
+const FOUNDER = {
+  email: 'cccruzgarerbas@gmail.com',
+  password: 'ruzgar14',
+  username: '8cu9',
+  role: 'Yetkili Kurucu',
+};
+
+/* ============ PROXY SOURCES ============ */
+const PROXY_SOURCES = {
+  'HTTP':   'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/http.txt',
+  'HTTPS':  'https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/main/proxies/https.txt',
+  'SOCKS4': 'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/socks4.txt',
+  'SOCKS5': 'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/socks5.txt',
+  'ALL1':   'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies.txt',
+  'ALL2':   'https://raw.githubusercontent.com/ThuongHuu/Proxy-list/main/proxy.txt',
+  'ALL3':   'https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt',
+  'ALL4':   'https://raw.githubusercontent.com/mertguvencli/http-proxy-list/main/proxy-list/data.txt',
+  'ALL5':   'https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt',
+};
+
+/* ============ PLATFORMS (60+) ============ */
+const PLATFORMS = {
+  Twitter: 'https://twitter.com/{username}',
+  Instagram: 'https://www.instagram.com/{username}',
+  GitHub: 'https://github.com/{username}',
+  Reddit: 'https://www.reddit.com/user/{username}',
+  YouTube: 'https://www.youtube.com/@{username}',
+  TikTok: 'https://www.tiktok.com/@{username}',
+  Twitch: 'https://www.twitch.tv/{username}',
+  Pinterest: 'https://www.pinterest.com/{username}',
+  Tumblr: 'https://{username}.tumblr.com',
+  Facebook: 'https://www.facebook.com/{username}',
+  LinkedIn: 'https://www.linkedin.com/in/{username}',
+  Spotify: 'https://open.spotify.com/user/{username}',
+  Telegram: 'https://t.me/{username}',
+  Medium: 'https://medium.com/@{username}',
+  DeviantArt: 'https://www.deviantart.com/{username}',
+  Snapchat: 'https://www.snapchat.com/add/{username}',
+  VK: 'https://vk.com/{username}',
+  Pastebin: 'https://pastebin.com/u/{username}',
+  HackerNews: 'https://news.ycombinator.com/user?id={username}',
+  Keybase: 'https://keybase.io/{username}',
+  Replit: 'https://replit.com/@{username}',
+  CodePen: 'https://codepen.io/{username}',
+  npm: 'https://www.npmjs.com/~{username}',
+  PyPI: 'https://pypi.org/user/{username}',
+  Docker: 'https://hub.docker.com/u/{username}',
+  GitLab: 'https://gitlab.com/{username}',
+  Bitbucket: 'https://bitbucket.org/{username}',
+  SoundCloud: 'https://soundcloud.com/{username}',
+  Mixcloud: 'https://www.mixcloud.com/{username}',
+  LastFM: 'https://www.last.fm/user/{username}',
+  Patreon: 'https://www.patreon.com/{username}',
+  Fiverr: 'https://www.fiverr.com/{username}',
+  Quora: 'https://www.quora.com/profile/{username}',
+  'Dev.to': 'https://dev.to/{username}',
+  Hashnode: 'https://hashnode.com/@{username}',
+  WordPress: 'https://{username}.wordpress.com',
+  Blogger: 'https://{username}.blogspot.com',
+  Vimeo: 'https://vimeo.com/{username}',
+  Dribbble: 'https://dribbble.com/{username}',
+  Behance: 'https://www.behance.net/{username}',
+  ProductHunt: 'https://www.producthunt.com/@{username}',
+  HackTheBox: 'https://www.hackthebox.com/profile/{username}',
+  TryHackMe: 'https://tryhackme.com/p/{username}',
+  Steam: 'https://steamcommunity.com/id/{username}',
+  Mastodon: 'https://mastodon.social/@{username}',
+  HackerRank: 'https://www.hackerrank.com/{username}',
+  LeetCode: 'https://leetcode.com/{username}',
+  Kaggle: 'https://www.kaggle.com/{username}',
+  Codeforces: 'https://codeforces.com/profile/{username}',
+  HuggingFace: 'https://huggingface.co/{username}',
+  Bitly: 'https://bitly.com/u/{username}',
+  Gravatar: 'https://gravatar.com/{username}',
+  Flickr: 'https://www.flickr.com/people/{username}',
+  SlideShare: 'https://www.slideshare.net/{username}',
+  Issuu: 'https://issuu.com/{username}',
+  SlideServe: 'https://www.slideserve.com/{username}',
+  AngelList: 'https://angel.co/u/{username}',
+  ProductHunt2: 'https://www.producthunt.com/@/{username}',
+  Kickstarter: 'https://www.kickstarter.com/profile/{username}',
+  Indiegogo: 'https://www.indiegogo.com/individuals/{username}',
+  Goodreads: 'https://www.goodreads.com/{username}',
+  Letterboxd: 'https://letterboxd.com/{username}',
+  MyAnimeList: 'https://myanimelist.net/profile/{username}',
+  AniList: 'https://anilist.co/user/{username}',
+  Archive: 'https://archive.org/details/@{username}',
+};
+
+/* ============ CORS PROXY RELAY ============ */
+async function corsFetch(url, timeout = 9000) {
+  const relays = [
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://corsproxy.io/?url=${encodeURIComponent(url)}`,
+  ];
+  for (const relay of relays) {
+    try {
+      const res = await fetch(relay, { signal: AbortSignal.timeout(timeout) });
+      if (res.ok) return await res.text();
+    } catch {}
+  }
+  throw new Error('CORS relay başarısız');
 }
 
-html, body { width: 100%; min-height: 100vh; overflow-x: hidden; }
+/* ============ INIT ============ */
+document.addEventListener('DOMContentLoaded', () => {
+  bindTabs();
+  bindEyeButtons();
+  bindAuth();
+  bindMusicPlayer();
+  bindHamburger();
+  bindLogout();
+  checkSession();
+});
 
-body {
-  font-family: 'Rajdhani', sans-serif;
-  background: #000;
-  color: var(--text);
-  position: relative;
+/* ============ TABS ============ */
+function bindTabs() {
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab + 'Form').classList.add('active');
+    });
+  });
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: linear-gradient(rgba(0,0,0,0.78), rgba(15,0,0,0.92)),
-              url('atam.jpg') center/cover no-repeat;
-  z-index: -2;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background:
-    radial-gradient(circle at 15% 15%, rgba(227,10,23,0.18), transparent 55%),
-    radial-gradient(circle at 85% 85%, rgba(227,10,23,0.14), transparent 55%);
-  z-index: -1;
-  pointer-events: none;
+/* ============ EYE TOGGLE ============ */
+function bindEyeButtons() {
+  document.querySelectorAll('.eye-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.target);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    });
+  });
 }
 
 /* ============ AUTH ============ */
-.auth-screen {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: fadeIn 0.6s ease;
-  position: relative;
-  overflow: hidden;
+function bindAuth() {
+  document.getElementById('loginForm').addEventListener('submit', handleLogin);
+  document.getElementById('registerForm').addEventListener('submit', handleRegister);
+  document.getElementById('regPassword').addEventListener('input', updateStrength);
+  document.getElementById('verifyBtn').addEventListener('click', handleVerify);
+  document.getElementById('cancelVerify').addEventListener('click', closeVerify);
 }
 
-.auth-screen::before,
-.auth-screen::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(4px);
-  pointer-events: none;
-}
-.auth-screen::before {
-  width: 420px; height: 420px;
-  background: radial-gradient(circle, rgba(227,10,23,0.22), transparent 70%);
-  top: -100px; left: -100px;
-  animation: float 9s ease-in-out infinite;
-}
-.auth-screen::after {
-  width: 320px; height: 320px;
-  background: radial-gradient(circle, rgba(227,10,23,0.18), transparent 70%);
-  bottom: -80px; right: -80px;
-  animation: float 11s ease-in-out infinite reverse;
+function updateStrength() {
+  const pw = document.getElementById('regPassword').value;
+  let score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+  if (/\d/.test(pw)) score++;
+  if (/[^a-zA-Z0-9]/.test(pw)) score++;
+
+  const fill = document.getElementById('strengthFill');
+  const text = document.getElementById('strengthText');
+  const pct = (score / 5) * 100;
+  fill.style.width = pct + '%';
+
+  const colors = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#10b981'];
+  const labels = ['Çok Zayıf', 'Zayıf', 'Orta', 'Güçlü', 'Çok Güçlü'];
+
+  if (score === 0) {
+    fill.style.background = '#666';
+    text.textContent = 'Şifre gücü: -';
+  } else {
+    fill.style.background = colors[score - 1];
+    text.textContent = 'Şifre gücü: ' + labels[score - 1];
+  }
 }
 
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes float {
-  0%, 100% { transform: translateY(0) scale(1); }
-  50% { transform: translateY(-40px) scale(1.08); }
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+  const password = document.getElementById('loginPassword').value;
+
+  if (email === FOUNDER.email && password === FOUNDER.password) {
+    state.user = { ...FOUNDER, email };
+    DB.setSession(state.user);
+    enterApp();
+    return;
+  }
+
+  const users = DB.getUsers();
+  if (users[email]) {
+    if (users[email].password === password) {
+      if (!users[email].verified) return alert('E-posta doğrulanmamış!');
+      state.user = { email, ...users[email] };
+      DB.setSession(state.user);
+      enterApp();
+      return;
+    }
+  }
+  alert('E-posta veya şifre hatalı!');
 }
 
-.auth-screen.hidden { display: none; }
+function handleRegister(e) {
+  e.preventDefault();
+  const email = document.getElementById('regEmail').value.trim().toLowerCase();
+  const username = document.getElementById('regUsername').value.trim();
+  const password = document.getElementById('regPassword').value;
+  const confirm = document.getElementById('regPasswordConfirm').value;
 
-.auth-container {
-  width: 100%;
-  max-width: 430px;
-  background: rgba(15,15,15,0.88);
-  border: 1px solid var(--glass-border);
-  border-radius: 22px;
-  padding: 32px;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 60px rgba(227,10,23,0.18);
-  animation: slideUp 0.75s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  position: relative;
-  z-index: 1;
+  if (!email || !username || !password) return alert('Tüm alanları doldurun!');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return alert('Geçerli bir e-posta girin!');
+  if (password !== confirm) return alert('Şifreler eşleşmiyor!');
+  if (password.length < 6) return alert('Şifre en az 6 karakter olmalı!');
+  if (email === FOUNDER.email) return alert('Bu e-posta kullanılamaz!');
+
+  const users = DB.getUsers();
+  if (users[email]) return alert('Bu e-posta zaten kayıtlı!');
+
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  state.pending = { email, username, password, code };
+
+  document.getElementById('demoCode').textContent = code;
+  document.getElementById('verifyCode').value = '';
+  document.getElementById('verifyModal').classList.add('active');
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(50px) scale(0.94); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+function handleVerify() {
+  if (!state.pending) return;
+  const input = document.getElementById('verifyCode').value.trim();
+  if (input !== state.pending.code) return alert('Kod hatalı!');
+
+  const users = DB.getUsers();
+  users[state.pending.email] = {
+    username: state.pending.username,
+    password: state.pending.password,
+    role: 'Üye',
+    verified: true,
+    createdAt: Date.now(),
+  };
+  DB.saveUsers(users);
+
+  state.user = { email: state.pending.email, ...users[state.pending.email] };
+  DB.setSession(state.user);
+  state.pending = null;
+  closeVerify();
+  enterApp();
 }
 
-.auth-tabs {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 26px;
-  background: rgba(0,0,0,0.45);
-  padding: 6px;
-  border-radius: 14px;
+function closeVerify() {
+  document.getElementById('verifyModal').classList.remove('active');
+  state.pending = null;
 }
 
-.tab-btn {
-  flex: 1;
-  padding: 11px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 0.8px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.3s;
+/* ============ APP ENTRY ============ */
+function enterApp() {
+  document.getElementById('authScreen').classList.add('hidden');
+  document.getElementById('appScreen').classList.add('active');
+  document.getElementById('welcomeText').textContent = `Hoş Geldiniz, ${state.user.username}`;
+  document.getElementById('menuUser').textContent = state.user.username;
+  document.getElementById('menuRole').textContent = state.user.role;
+  bindMenuItems();
+  tryStartMusic();
 }
 
-.tab-btn.active {
-  background: linear-gradient(135deg, var(--tr-red), #ff4d5c);
-  color: #fff;
-  box-shadow: 0 4px 18px rgba(227,10,23,0.45);
+function checkSession() {
+  const s = DB.getSession();
+  if (s) {
+    state.user = s;
+    enterApp();
+  }
 }
 
-.auth-form { display: none; }
-.auth-form.active { display: block; animation: fadeIn 0.4s; }
-
-.logo { text-align: center; margin-bottom: 26px; }
-
-.logo-icon {
-  width: 64px; height: 64px;
-  border-radius: 18px;
-  background: linear-gradient(135deg, var(--tr-red), #ff4d5c);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 900;
-  font-size: 34px;
-  margin: 0 auto 14px;
-  color: #fff;
-  animation: pulseGlow 2.5s ease-in-out infinite;
+function bindLogout() {
+  document.getElementById('logoutBtn').addEventListener('click', () => {
+    DB.clearSession();
+    state.user = null;
+    location.reload();
+  });
 }
 
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: 0 8px 30px rgba(227,10,23,0.5); }
-  50% { box-shadow: 0 8px 55px rgba(227,10,23,0.9), 0 0 80px rgba(227,10,23,0.4); }
+/* ============ HAMBURGER ============ */
+function bindHamburger() {
+  const menu = document.getElementById('sideMenu');
+  const backdrop = document.getElementById('menuBackdrop');
+  document.getElementById('hamburger').addEventListener('click', () => {
+    menu.classList.toggle('open');
+    backdrop.classList.toggle('active');
+  });
+  backdrop.addEventListener('click', () => {
+    menu.classList.remove('open');
+    backdrop.classList.remove('active');
+  });
 }
 
-.logo h1 {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 22px;
-  letter-spacing: 3px;
-  margin-bottom: 4px;
+function bindMenuItems() {
+  document.querySelectorAll('.menu-list li').forEach(li => {
+    li.addEventListener('click', () => {
+      document.getElementById('sideMenu').classList.remove('open');
+      document.getElementById('menuBackdrop').classList.remove('active');
+      openService(li.dataset.service);
+    });
+  });
 }
 
-.subtitle {
-  font-size: 12px;
-  color: var(--text-muted);
-  letter-spacing: 2px;
+/* ============ SERVICES ============ */
+const SERVICES = {
+  'proxy-fetch': {
+    title: '🌐 Proxy Çek',
+    desc: 'GitHub\'dan 5+ kaynaktan proxy çeker (HTTP/HTTPS/SOCKS4/SOCKS5).',
+    input: false,
+    run: svcProxyFetch,
+  },
+  'proxy-check': {
+    title: '✓ Proxy Checker',
+    desc: 'Proxy\'leri test eder. (Tarayıcıdan gerçek test yapılamaz - backend gerekir)',
+    input: false,
+    run: svcProxyCheck,
+  },
+  'username': {
+    title: '👤 Username Check',
+    desc: '60+ platformda kullanıcı adı arar.',
+    input: true,
+    placeholder: 'Kullanıcı adı',
+    run: svcUsername,
+  },
+  'dns': {
+    title: '🔍 DNS + WHOIS',
+    desc: 'Domain DNS kayıtları ve WHOIS bilgileri.',
+    input: true,
+    placeholder: 'ornek.com',
+    run: svcDNS,
+  },
+  'geoip': {
+    title: '📍 IP Geolocation',
+    desc: 'IP adresi lokasyon, ISP ve ASN bilgileri.',
+    input: true,
+    placeholder: '8.8.8.8',
+    run: svcGeoIP,
+  },
+  'subdomain': {
+    title: '🌳 Subdomain Enum',
+    desc: 'Alt alan adlarını bulur.',
+    input: true,
+    placeholder: 'ornek.com',
+    run: svcSubdomain,
+  },
+  'portscan': {
+    title: '🔌 Port Scanner',
+    desc: 'HTTP tabanlı port taraması (sınırlı, CORS relay ile).',
+    input: true,
+    placeholder: 'ornek.com',
+    run: svcPortScan,
+  },
+  'breach': {
+    title: '📧 Email Breach',
+    desc: 'HaveIBeenPwned breach kontrolü (API key gerekli).',
+    input: true,
+    placeholder: 'eposta@ornek.com',
+    run: svcBreach,
+  },
+  'ssl': {
+    title: '🔒 SSL Certificate',
+    desc: 'SSL sertifika bilgileri (crt.sh üzerinden).',
+    input: true,
+    placeholder: 'ornek.com',
+    run: svcSSL,
+  },
+  'wayback': {
+    title: '📚 Wayback Machine',
+    desc: 'Domain arşiv kayıtları.',
+    input: true,
+    placeholder: 'ornek.com',
+    run: svcWayback,
+  },
+  'url': {
+    title: '🔗 URL Analyzer',
+    desc: 'URL detaylı analizi.',
+    input: true,
+    placeholder: 'https://ornek.com',
+    run: svcURLAnalyze,
+  },
+  'cve': {
+    title: '⚠ CVE Search',
+    desc: 'Güvenlik açığı arama (NVD).',
+    input: true,
+    placeholder: 'apache',
+    run: svcCVE,
+  },
+  'security': {
+    title: '🛡 Security Headers',
+    desc: 'Güvenlik başlıklarını kontrol eder.',
+    input: true,
+    placeholder: 'https://ornek.com',
+    run: svcSecurity,
+  },
+};
+
+function openService(key) {
+  const svc = SERVICES[key];
+  if (!svc) return;
+
+  const panel = document.getElementById('servicePanel');
+  panel.innerHTML = `
+    <div class="service-title">${svc.title}</div>
+    <div class="service-desc">${svc.desc}</div>
+    <form class="service-form" id="svcForm">
+      ${svc.input ? `<input type="text" id="svcInput" placeholder="${svc.placeholder}" required autocomplete="off">` : ''}
+      <button type="submit" id="svcRun">${svc.input ? 'SORGULA' : 'ÇALIŞTIR'}</button>
+    </form>
+    <div class="service-output" id="svcOutput">> Hazır...</div>
+  `;
+
+  document.getElementById('svcForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = svc.input ? document.getElementById('svcInput').value.trim() : null;
+    if (svc.input && !input) return;
+
+    const btn = document.getElementById('svcRun');
+    btn.disabled = true;
+    btn.textContent = 'ÇALIŞIYOR...';
+    try {
+      await svc.run(input);
+    } catch (err) {
+      out('err', '✗ Hata: ' + (err.message || err));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = svc.input ? 'SORGULA' : 'ÇALIŞTIR';
+    }
+  });
 }
 
-.input-group { position: relative; margin-bottom: 14px; }
-
-.input-group input {
-  width: 100%;
-  padding: 14px 46px 14px 16px;
-  background: rgba(0,0,0,0.55);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  color: #fff;
-  font-family: inherit;
-  font-size: 15px;
-  transition: all 0.3s;
+function out(cls, msg) {
+  const el = document.getElementById('svcOutput');
+  if (!el) return;
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function clearOut() {
+  const el = document.getElementById('svcOutput');
+  if (el) el.innerHTML = '';
 }
 
-.input-group input:focus {
-  outline: none;
-  border-color: var(--tr-red);
-  box-shadow: 0 0 0 3px rgba(227,10,23,0.22);
-  background: rgba(0,0,0,0.7);
+/* ============ SERVICE IMPLEMENTATIONS ============ */
+
+// 1. PROXY FETCH
+async function svcProxyFetch() {
+  clearOut();
+  out('info', '> GitHub kaynaklarından proxy çekiliyor...');
+  const all = [];
+  const entries = Object.entries(PROXY_SOURCES);
+
+  for (const [name, url] of entries) {
+    out('dim', `> [${name}] çekiliyor...`);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const lines = text.split('\n')
+        .map(l => l.trim())
+        .filter(l => l && !l.startsWith('#'));
+      all.push(...lines);
+      out('ok', `✓ ${name}: ${lines.length} proxy`);
+    } catch (e) {
+      out('err', `✗ ${name}: ${e.message}`);
+    }
+  }
+
+  const unique = [...new Set(all)];
+  DB.setProxies(unique);
+  state.proxies = unique;
+
+  out('ok', `\n═══════════════════════════════`);
+  out('ok', `TOPLAM: ${unique.length} proxy`);
+  out('ok', `═══════════════════════════════`);
+  out('info', `\nİlk 15 proxy:`);
+  unique.slice(0, 15).forEach((p, i) => out('dim', `  ${i + 1}. ${p}`));
+
+  // Download link
+  const blob = new Blob([unique.join('\n')], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  out('info', `\n💾 İndirmek için tıkla → `);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'proxies.txt';
+  a.className = 'ok';
+  a.textContent = '[proxies.txt]';
+  a.style.textDecoration = 'underline';
+  a.style.cursor = 'pointer';
+  document.getElementById('svcOutput').appendChild(a);
+  const br = document.createElement('br');
+  document.getElementById('svcOutput').appendChild(br);
 }
 
-.input-group input::placeholder { color: rgba(255,255,255,0.42); }
+// 2. PROXY CHECK
+async function svcProxyCheck() {
+  clearOut();
+  const proxies = DB.getProxies();
+  if (!proxies.length) {
+    out('err', '✗ Önce proxy çekin (Proxy Çek hizmeti).');
+    return;
+  }
 
-.eye-btn {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  cursor: pointer;
-  font-size: 17px;
-  padding: 6px 8px;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-.eye-btn:hover { background: rgba(255,255,255,0.08); }
+  out('warn', '⚠ Tarayıcı sandbox nedeniyle gerçek proxy testi yapılamaz.');
+  out('warn', '   Bu özellik için Node.js/Python backend gerekir.');
+  out('info', `\nListede ${proxies.length} proxy var. İlk 30:`);
+  proxies.slice(0, 30).forEach((p, i) => out('dim', `  ${i + 1}. ${p}`));
 
-.btn-primary {
-  width: 100%;
-  padding: 15px;
-  background: linear-gradient(135deg, var(--tr-red), #ff4d5c);
-  border: none;
-  border-radius: 12px;
-  color: #fff;
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  cursor: pointer;
-  transition: all 0.3s;
-  margin-top: 10px;
-  box-shadow: 0 6px 22px rgba(227,10,23,0.42);
-}
-.btn-primary:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 32px rgba(227,10,23,0.65);
-}
-.btn-primary:active { transform: translateY(0); }
-
-.btn-secondary {
-  width: 100%;
-  padding: 15px;
-  background: transparent;
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  color: #fff;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 14px;
-  cursor: pointer;
-  margin-top: 10px;
-  transition: all 0.3s;
-}
-.btn-secondary:hover { background: rgba(255,255,255,0.06); }
-
-.strength-meter { margin-bottom: 14px; }
-
-.strength-bar {
-  height: 5px;
-  background: rgba(255,255,255,0.1);
-  border-radius: 3px;
-  overflow: hidden;
-  margin-bottom: 6px;
+  if (proxies.length > 30) out('dim', `  ... ve ${proxies.length - 30} tane daha`);
 }
 
-.strength-fill {
-  height: 100%; width: 0%;
-  transition: all 0.3s;
-  border-radius: 3px;
+// 3. USERNAME CHECK
+async function svcUsername(username) {
+  clearOut();
+  const entries = Object.entries(PLATFORMS);
+  out('info', `> '${username}' ${entries.length} platformda aranıyor...`);
+  out('dim', '(CORS relay ile, biraz sürebilir...)');
+
+  const found = [];
+  let done = 0;
+  const total = entries.length;
+  const queue = [...entries];
+  const CONCURRENCY = 4;
+
+  const notFound = [
+    'not found', 'sayfa bulunamadı', 'page not found',
+    'does not exist', 'no user', 'account not found',
+    'kullanıcı bulunamadı', '404', 'doesn\'t exist',
+    'sorry, this page', 'hesap bulunamadı'
+  ];
+
+  async function worker() {
+    while (queue.length) {
+      const [name, tpl] = queue.shift();
+      const url = tpl.replace('{username}', username);
+      try {
+        const html = await corsFetch(url, 8000);
+        const lower = html.toLowerCase();
+        const is404 = notFound.some(ind => lower.includes(ind));
+        if (!is404 && html.length > 500) {
+          found.push({ name, url });
+          out('ok', `✓ ${name}: ${url}`);
+        }
+      } catch {}
+      done++;
+      if (done % 15 === 0) out('dim', `  ... ${done}/${total}`);
+    }
+  }
+
+  const workers = [];
+  for (let i = 0; i < CONCURRENCY; i++) workers.push(worker());
+  await Promise.all(workers);
+
+  out('ok', `\n═══════════════════════════════`);
+  out('ok', `Bulunan: ${found.length}/${total}`);
+  out('ok', `═══════════════════════════════`);
+
+  if (found.length === 0) out('warn', 'Hiçbir platformda bulunamadı.');
 }
 
-.strength-text { font-size: 12px; color: var(--text-muted); }
+// 4. DNS + WHOIS
+async function svcDNS(domain) {
+  clearOut();
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  out('info', `> ${domain} sorgulanıyor...`);
 
-.demo-info {
-  margin-top: 18px;
-  padding: 12px;
-  background: rgba(227,10,23,0.12);
-  border: 1px solid rgba(227,10,23,0.35);
-  border-radius: 10px;
-  font-size: 12px;
-  text-align: center;
-  color: var(--text-muted);
-  line-height: 1.7;
-}
-.demo-info strong { color: var(--tr-red); }
+  // DNS records via Google DoH
+  const types = ['A', 'AAAA', 'MX', 'NS', 'TXT', 'SOA'];
+  for (const type of types) {
+    try {
+      const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(domain)}&type=${type}`);
+      const data = await res.json();
+      const answers = data.Answer || [];
+      out('ok', `\n═══ ${type} Kayıtları ═══`);
+      if (answers.length === 0) out('dim', '  (kayıt yok)');
+      else answers.forEach(a => out('', `  ${a.data} (TTL:${a.TTL})`));
+    } catch (e) {
+      out('err', `${type}: ${e.message}`);
+    }
+  }
 
-.ataturk-quote {
-  position: absolute;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'Rajdhani', sans-serif;
-  font-style: italic;
-  font-size: 12px;
-  color: rgba(255,255,255,0.55);
-  text-align: center;
-  padding: 0 20px;
-  letter-spacing: 0.5px;
-}
+  // WHOIS via RDAP
+  out('info', `\n═══ WHOIS (RDAP) ═══`);
+  try {
+    const res = await fetch(`https://rdap.org/domain/${encodeURIComponent(domain)}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
 
-/* ============ MODAL ============ */
-.modal-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.88);
-  backdrop-filter: blur(10px);
-  z-index: 1000;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-}
-.modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
-
-.modal-box {
-  background: rgba(18,18,18,0.98);
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  padding: 32px;
-  max-width: 420px;
-  width: 100%;
-  text-align: center;
-  box-shadow: 0 20px 60px rgba(0,0,0,0.9), 0 0 40px rgba(227,10,23,0.2);
-  animation: slideUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
-}
-.modal-box h2 { font-family: 'Orbitron', sans-serif; margin-bottom: 14px; font-size: 19px; }
-.modal-box p { margin-bottom: 12px; color: var(--text-muted); font-size: 14px; }
-
-.demo-code {
-  background: rgba(227,10,23,0.15);
-  border: 1px dashed rgba(227,10,23,0.6);
-  padding: 16px;
-  border-radius: 12px;
-  margin: 16px 0;
-  color: #fff;
-  font-size: 13px;
-}
-.demo-code span {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 24px;
-  letter-spacing: 6px;
-  color: #ffd0d5;
-  display: block;
-  margin: 8px 0;
-  text-shadow: 0 0 20px rgba(227,10,23,0.7);
-}
-.demo-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
-
-.modal-actions { display: flex; gap: 10px; margin-top: 16px; }
-.modal-actions .btn-primary, .modal-actions .btn-secondary { margin-top: 0; }
-
-/* ============ APP ============ */
-.app-screen { display: none; min-height: 100vh; }
-.app-screen.active { display: block; animation: fadeIn 0.5s; }
-
-.app-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 20px;
-  background: rgba(10,10,10,0.92);
-  backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--glass-border);
+    if (data.ldhName) out('ok', `Domain: ${data.ldhName}`);
+    if (data.status) out('ok', `Durum: ${data.status.join(', ')}`);
+    if (data.events) {
+      data.events.forEach(ev => out('', `  ${ev.eventAction}: ${ev.eventDate}`));
+    }
+    if (data.entities) {
+      out('', `\nKayıt Kuruluşları:`);
+      data.entities.forEach(ent => {
+        const roles = ent.roles ? ent.roles.join(',') : '-';
+        const vcard = ent.vcardArray?.[1] || [];
+        const fn = vcard.find(x => x[0] === 'fn');
+        if (fn) out('dim', `  [${roles}] ${fn[3]}`);
+      });
+    }
+  } catch (e) {
+    out('err', `WHOIS alınamadı: ${e.message}`);
+  }
 }
 
-.hamburger {
-  width: 42px; height: 42px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid var(--glass-border);
-  border-radius: 10px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 0;
-  transition: all 0.3s;
-}
-.hamburger:hover { border-color: var(--tr-red); background: rgba(227,10,23,0.15); }
-.hamburger span { width: 20px; height: 2px; background: #fff; border-radius: 1px; }
+// 5. IP GEOLOCATION
+async function svcGeoIP(ip) {
+  clearOut();
+  out('info', `> ${ip} konumu alınıyor...`);
+  try {
+    const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Geçersiz IP');
 
-.header-title { flex: 1; }
-.brand {
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 2px;
-  background: linear-gradient(135deg, #fff, #ff8a92);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+    out('ok', `\n═══ IP Bilgileri ═══`);
+    out('', `IP: ${data.ip}`);
+    out('', `Ülke: ${data.country} (${data.country_code})`);
+    out('', `Bölge: ${data.region}`);
+    out('', `Şehir: ${data.city}`);
+    out('', `Enlem/Boylam: ${data.latitude}, ${data.longitude}`);
+    out('', `Zaman Dilimi: ${data.timezone?.id || '-'}`);
+    out('', `\n═══ Ağ Bilgileri ═══`);
+    out('', `ISP: ${data.connection?.isp || '-'}`);
+    out('', `Org: ${data.connection?.org || '-'}`);
+    out('', `ASN: ${data.connection?.asn || '-'}`);
+    out('', `Domain: ${data.connection?.domain || '-'}`);
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
 }
 
-.header-right { display: flex; align-items: center; gap: 10px; }
-.welcome-text { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+// 6. SUBDOMAIN ENUM
+async function svcSubdomain(domain) {
+  clearOut();
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const words = [
+    'www', 'mail', 'ftp', 'admin', 'dev', 'test', 'stage', 'blog', 'forum',
+    'news', 'vpn', 'api', 'cdn', 'stats', 'portal', 'store', 'help', 'server',
+    'cloud', 'files', 'video', 'sso', 'login', 'auth', 'backup', 'db', 'sql',
+    'redis', 'elastic', 'kibana', 'grafana', 'prometheus', 'jenkins', 'gitlab',
+    'webmail', 'ns1', 'ns2', 'm', 'mobile', 'shop', 'cart', 'checkout', 'app',
+    'dashboard', 'panel', 'cpanel', 'whm', 'autodiscover', 'autoconfig'
+  ];
+  out('info', `> ${domain} için ${words.length} subdomain deneniyor...`);
 
-.logout-btn {
-  padding: 8px 16px;
-  background: rgba(227,10,23,0.18);
-  border: 1px solid var(--tr-red);
-  border-radius: 10px;
-  color: #fff;
-  font-family: inherit;
-  font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.3s;
-}
-.logout-btn:hover { background: var(--tr-red); box-shadow: 0 0 20px rgba(227,10,23,0.6); }
+  const found = [];
+  const queue = [...words];
+  const CONCURRENCY = 6;
+  let done = 0;
 
-/* ============ SIDE MENU ============ */
-.side-menu {
-  position: fixed;
-  top: 0; left: -320px;
-  width: 300px;
-  height: 100vh;
-  background: rgba(10,10,10,0.99);
-  border-right: 1px solid var(--glass-border);
-  z-index: 200;
-  transition: left 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
-  overflow-y: auto;
-  padding: 20px;
-  backdrop-filter: blur(20px);
-}
-.side-menu.open { left: 0; box-shadow: 12px 0 60px rgba(0,0,0,0.95); }
+  async function worker() {
+    while (queue.length) {
+      const w = queue.shift();
+      const sub = `${w}.${domain}`;
+      try {
+        const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(sub)}&type=A`);
+        const data = await res.json();
+        if (data.Answer && data.Answer.length > 0) {
+          const ips = data.Answer.filter(a => a.type === 1).map(a => a.data);
+          if (ips.length) {
+            found.push({ sub, ips });
+            out('ok', `✓ ${sub} → ${ips.join(', ')}`);
+          }
+        }
+      } catch {}
+      done++;
+      if (done % 10 === 0) out('dim', `  ... ${done}/${words.length}`);
+    }
+  }
 
-.menu-header {
-  padding: 16px;
-  background: linear-gradient(135deg, rgba(227,10,23,0.22), transparent);
-  border-radius: 12px;
-  margin-bottom: 20px;
-  border: 1px solid rgba(227,10,23,0.35);
-}
-.menu-user { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
-.menu-role { font-size: 11px; color: var(--tr-red); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+  const workers = [];
+  for (let i = 0; i < CONCURRENCY; i++) workers.push(worker());
+  await Promise.all(workers);
 
-.menu-list { list-style: none; }
-.menu-list li {
-  padding: 12px 14px;
-  margin-bottom: 6px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: all 0.25s;
-  font-weight: 500;
-  font-size: 14px;
-  border: 1px solid transparent;
-  color: rgba(255,255,255,0.92);
-}
-.menu-list li:hover {
-  background: rgba(227,10,23,0.16);
-  border-color: rgba(227,10,23,0.45);
-  transform: translateX(5px);
+  out('ok', `\n═══════════════════════════════`);
+  out('ok', `Bulunan subdomain: ${found.length}`);
+  out('ok', `═══════════════════════════════`);
 }
 
-.menu-backdrop {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.6);
-  z-index: 150;
-}
-.menu-backdrop.active { display: block; }
+// 7. PORT SCAN
+async function svcPortScan(host) {
+  clearOut();
+  host = host.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  out('info', `> ${host} portları taranıyor...`);
+  out('warn', '⚠ Tarayıcı TCP soketi açamaz. HTTP portları CORS relay ile denenir.');
+  out('dim', 'Bu yöntem yavaş ve sınırlıdır.');
 
-/* ============ MAIN ============ */
-.app-main {
-  padding: 26px 20px 100px;
-  max-width: 1100px;
-  margin: 0 auto;
-}
+  const ports = [80, 443, 8080, 8443, 3000, 5000, 8000, 8888];
+  const open = [];
 
-.welcome-card {
-  background: rgba(15,15,15,0.85);
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  padding: 44px 28px;
-  text-align: center;
-  backdrop-filter: blur(16px);
-  margin-bottom: 24px;
-  animation: slideUp 0.6s ease;
-}
-.welcome-card h2 {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 26px;
-  margin-bottom: 14px;
-  color: var(--tr-red);
-  text-shadow: 0 0 30px rgba(227,10,23,0.5);
-}
-.welcome-card p { color: var(--text-muted); margin-bottom: 10px; font-size: 15px; }
-.hint {
-  font-size: 13px;
-  margin-top: 18px;
-  padding: 12px;
-  background: rgba(255,255,255,0.05);
-  border-radius: 10px;
-  border: 1px dashed rgba(227,10,23,0.3);
-  color: #ffd0d5 !important;
+  for (const port of ports) {
+    const proto = (port === 443 || port === 8443) ? 'https' : 'http';
+    try {
+      const res = await fetch(
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`${proto}://${host}:${port}/`)}`,
+        { signal: AbortSignal.timeout(4000) }
+      );
+      if (res.ok) {
+        out('ok', `✓ ${port}/${proto.toUpperCase()} AÇIK`);
+        open.push({ port, proto });
+      } else {
+        out('dim', `✗ ${port} kapalı`);
+      }
+    } catch {
+      out('dim', `✗ ${port} kapalı (timeout)`);
+    }
+  }
+
+  out('ok', `\nAçık port sayısı: ${open.length}`);
 }
 
-.service-panel {
-  background: rgba(15,15,15,0.85);
-  border: 1px solid var(--glass-border);
-  border-radius: 18px;
-  padding: 26px;
-  backdrop-filter: blur(16px);
-  animation: slideUp 0.5s ease;
+// 8. EMAIL BREACH
+async function svcBreach(email) {
+  clearOut();
+  out('info', `> ${email} breach kontrol ediliyor...`);
+  out('warn', '⚠ HaveIBeenPwned API key gerektirir.');
+  out('dim', 'Ücretsiz public API key ile deniyorum...');
+
+  try {
+    const html = await corsFetch(
+      `https://haveibeenpwned.com/api/v3/breachedaccount/${encodeURIComponent(email)}?truncateResponse=true`,
+      10000
+    );
+    if (html.trim() === '' || html.includes('"statusCode":404')) {
+      out('ok', `✓ ${email} hiçbir breach'te görünmüyor.`);
+    } else {
+      out('warn', `⚠ Breach bulundu!`);
+      out('', html.substring(0, 500));
+    }
+  } catch (e) {
+    out('err', `✗ API erişilemedi: ${e.message}`);
+    out('warn', 'HIBP ücretsiz key olmadan çalışmıyor.');
+  }
 }
 
-.service-title {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 18px;
-  margin-bottom: 12px;
-  color: var(--tr-red);
-  display: flex;
-  align-items: center;
-  gap: 10px;
+// 9. SSL CERT
+async function svcSSL(domain) {
+  clearOut();
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  out('info', `> ${domain} SSL sertifikaları aranıyor (crt.sh)...`);
+
+  try {
+    const html = await corsFetch(`https://crt.sh/?q=${encodeURIComponent(domain)}&output=json`, 12000);
+    const certs = JSON.parse(html);
+    const unique = [...new Map(certs.map(c => [c.serial_number, c])).values()];
+
+    out('ok', `\nToplam ${unique.length} sertifika bulundu.\n`);
+    unique.slice(0, 15).forEach((c, i) => {
+      out('', `${i + 1}. ${c.name_value}`);
+      out('dim', `   Issuer: ${c.issuer_name}`);
+      out('dim', `   Geçerlilik: ${c.not_before} → ${c.not_after}`);
+      out('dim', `   Serial: ${c.serial_number}`);
+      out('', '');
+    });
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
 }
 
-.service-desc {
-  color: var(--text-muted);
-  margin-bottom: 18px;
-  font-size: 14px;
+// 10. WAYBACK
+async function svcWayback(domain) {
+  clearOut();
+  domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  out('info', `> ${domain} arşiv kayıtları aranıyor...`);
+
+  try {
+    const res = await fetch(`https://archive.org/wayback/available?url=${encodeURIComponent(domain)}`);
+    const data = await res.json();
+    const snap = data.archived_snapshots?.closest;
+    if (snap) {
+      out('ok', `\nBulundu!`);
+      out('', `URL: ${snap.url}`);
+      out('', `Tarih: ${snap.timestamp}`);
+      out('', `Durum: ${snap.status}`);
+      out('', `\nDiğer snapshot'lar için: https://web.archive.org/web/*/${domain}`);
+    } else {
+      out('warn', 'Arşiv kaydı bulunamadı.');
+    }
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
 }
 
-.service-form {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-.service-form input {
-  flex: 1;
-  min-width: 220px;
-  padding: 13px 16px;
-  background: rgba(0,0,0,0.55);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  color: #fff;
-  font-family: inherit;
-  font-size: 14px;
-  transition: border-color 0.3s;
-}
-.service-form input:focus {
-  outline: none;
-  border-color: var(--tr-red);
-  box-shadow: 0 0 0 3px rgba(227,10,23,0.2);
-}
-.service-form button {
-  padding: 13px 26px;
-  background: linear-gradient(135deg, var(--tr-red), #ff4d5c);
-  border: none;
-  border-radius: 12px;
-  color: #fff;
-  font-family: 'Orbitron', sans-serif;
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 1px;
-  cursor: pointer;
-  transition: all 0.3s;
-  box-shadow: 0 6px 20px rgba(227,10,23,0.35);
-  white-space: nowrap;
-}
-.service-form button:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(227,10,23,0.55); }
-.service-form button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+// 11. URL ANALYZE
+async function svcURLAnalyze(url) {
+  clearOut();
+  if (!/^https?:\/\//.test(url)) url = 'https://' + url;
+  out('info', `> ${url} analiz ediliyor...`);
+  out('dim', 'CORS relay ile sayfa çekiliyor...');
 
-.service-output {
-  background: rgba(0,0,0,0.65);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
-  padding: 16px;
-  min-height: 70px;
-  max-height: 500px;
-  overflow-y: auto;
-  font-family: 'Courier New', monospace;
-  font-size: 13px;
-  line-height: 1.65;
-  white-space: pre-wrap;
-  word-break: break-word;
+  try {
+    const html = await corsFetch(url, 12000);
+    out('ok', `\n═══ Sayfa Bilgileri ═══`);
+    out('', `Boyut: ${html.length} karakter`);
+
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    if (titleMatch) out('', `Title: ${titleMatch[1].trim()}`);
+
+    const descMatch = html.match(/<meta[^>]*name=["']description["'][^>]*content=["']([^"']+)["']/i);
+    if (descMatch) out('', `Description: ${descMatch[1].trim()}`);
+
+    const generatorMatch = html.match(/<meta[^>]*name=["']generator["'][^>]*content=["']([^"']+)["']/i);
+    if (generatorMatch) out('', `Generator: ${generatorMatch[1].trim()}`);
+
+    const links = (html.match(/<a\s[^>]*href=["'][^"']+["']/gi) || []).length;
+    const images = (html.match(/<img\s/gi) || []).length;
+    const scripts = (html.match(/<script\s/gi) || []).length;
+    out('', `\nLinkler: ${links}`);
+    out('', `Resimler: ${images}`);
+    out('', `Scriptler: ${scripts}`);
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
 }
-.service-output > div { padding: 1px 0; }
-.service-output .ok { color: #4ade80; }
-.service-output .err { color: #f87171; }
-.service-output .info { color: #60a5fa; }
-.service-output .warn { color: #fbbf24; }
-.service-output .dim { color: rgba(255,255,255,0.5); }
+
+// 12. CVE SEARCH
+async function svcCVE(query) {
+  clearOut();
+  out('info', `> '${query}' CVE'leri aranıyor...`);
+
+  try {
+    const res = await fetch(
+      `https://services.nvd.nist.gov/rest/json/cves/2.0?keywordSearch=${encodeURIComponent(query)}&resultsPerPage=10`
+    );
+    const data = await res.json();
+    const vulns = data.vulnerabilities || [];
+
+    if (vulns.length === 0) {
+      out('warn', 'Sonuç bulunamadı.');
+      return;
+    }
+
+    out('ok', `\nToplam ${data.totalResults} sonuç, ilk ${vulns.length} gösteriliyor.\n`);
+    vulns.forEach((v, i) => {
+      const c = v.cve;
+      const desc = c.descriptions?.find(d => d.lang === 'en')?.value || '';
+      out('ok', `${i + 1}. ${c.id}`);
+      out('', `   ${desc.substring(0, 220)}${desc.length > 220 ? '...' : ''}`);
+      if (c.metrics?.cvssMetricV31?.[0]) {
+        const s = c.metrics.cvssMetricV31[0].cvssData;
+        out('dim', `   CVSS: ${s.baseScore} (${s.baseSeverity})`);
+      }
+      out('', '');
+    });
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
+}
+
+// 13. SECURITY HEADERS
+async function svcSecurity(url) {
+  clearOut();
+  if (!/^https?:\/\//.test(url)) url = 'https://' + url;
+  out('info', `> ${url} güvenlik başlıkları kontrol ediliyor...`);
+
+  // Fetch via CORS relay; headers may be limited
+  try {
+    const html = await corsFetch(url, 10000);
+    // We can't read headers directly, show analysis from HTML
+    out('warn', '⚠ CORS relay nedeniyle response header\'ları okunamıyor.');
+    out('info', '\nAlternatif analiz (HTML içeriğinden):');
+
+    const hasHTTPS = /https:\/\//i.test(html);
+    const hasForm = /<form/i.test(html);
+    const hasScript = /<script/i.test(html);
+
+    out('', `${hasHTTPS ? '✓' : '✗'} HTTPS referansı: ${hasHTTPS}`);
+    out('', `${hasForm ? '⚠' : '✓'} Form içeriyor: ${hasForm}`);
+    out('', `${hasScript ? '⚠' : '✓'} Script içeriyor: ${hasScript}`);
+
+    out('info', '\nGerçek header analizi için backend gerekir:');
+    out('dim', `curl -I ${url}`);
+  } catch (e) {
+    out('err', `Hata: ${e.message}`);
+  }
+}
 
 /* ============ MUSIC PLAYER ============ */
-.music-player {
-  position: fixed;
-  top: 50%;
-  right: 0;
-  transform: translateY(-50%);
-  z-index: 300;
-  display: flex;
-  align-items: center;
+function bindMusicPlayer() {
+  const audio = document.getElementById('bgMusic');
+  const toggle = document.getElementById('musicToggle');
+  const panel = document.getElementById('playerPanel');
+  const playPause = document.getElementById('playPauseBtn');
+  const speedRange = document.getElementById('speedRange');
+  const speedValue = document.getElementById('speedValue');
+  const loopBtn = document.getElementById('loopBtn');
+
+  toggle.addEventListener('click', () => {
+    panel.classList.toggle('open');
+  });
+
+  playPause.addEventListener('click', () => {
+    if (audio.paused) {
+      audio.play().catch(e => {
+        console.warn('Müzik çalınamadı:', e.message);
+      });
+    } else {
+      audio.pause();
+    }
+  });
+
+  audio.addEventListener('play', () => { playPause.textContent = '⏸'; });
+  audio.addEventListener('pause', () => { playPause.textContent = '▶'; });
+
+  speedRange.addEventListener('input', () => {
+    const rate = parseFloat(speedRange.value);
+    audio.playbackRate = rate;
+    speedValue.textContent = rate.toFixed(1) + 'x';
+  });
+
+  loopBtn.addEventListener('click', () => {
+    audio.loop = !audio.loop;
+    loopBtn.classList.toggle('active', audio.loop);
+  });
+
+  audio.addEventListener('error', () => {
+    console.warn('ceza.mp3 yüklenemedi. Dosyayı eklediniz mi?');
+  });
 }
 
-.notch-btn {
-  width: 38px; height: 68px;
-  background: linear-gradient(135deg, var(--tr-red), #b50a13);
-  border: none;
-  border-radius: 12px 0 0 12px;
-  color: #fff;
-  font-size: 22px;
-  cursor: pointer;
-  box-shadow: -4px 0 22px rgba(227,10,23,0.55);
-  transition: all 0.3s;
-  animation: notchPulse 3s ease-in-out infinite;
-  padding: 0;
+function tryStartMusic() {
+  const audio = document.getElementById('bgMusic');
+  audio.volume = 0.5;
+  audio.play().catch(() => {
+    // Autoplay blocked - user can click notch
+    console.log('Otomatik oynatma engellendi. Sağdaki ♪ butonuna basın.');
+  });
 }
-@keyframes notchPulse {
-  0%, 100% { box-shadow: -4px 0 22px rgba(227,10,23,0.55); }
-  50% { box-shadow: -4px 0 40px rgba(227,10,23,0.95); }
-}
-.notch-btn:hover { width: 46px; }
-
-.player-panel {
-  width: 0;
-  overflow: hidden;
-  background: rgba(10,10,10,0.97);
-  border: 1px solid var(--glass-border);
-  border-right: none;
-  border-radius: 12px 0 0 12px;
-  backdrop-filter: blur(18px);
-  transition: width 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), padding 0.4s;
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-}
-.player-panel.open { width: 170px; padding: 14px; }
-
-.player-title {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 11px;
-  letter-spacing: 1px;
-  margin-bottom: 10px;
-  color: var(--tr-red);
-  white-space: nowrap;
-}
-
-.player-btn {
-  background: rgba(227,10,23,0.18);
-  border: 1px solid rgba(227,10,23,0.45);
-  border-radius: 8px;
-  color: #fff;
-  font-size: 16px;
-  padding: 7px 10px;
-  cursor: pointer;
-  margin-bottom: 7px;
-  transition: all 0.25s;
-  text-align: center;
-}
-.player-btn:hover { background: rgba(227,10,23,0.4); }
-.player-btn.active { background: var(--tr-red); box-shadow: 0 0 15px rgba(227,10,23,0.6); }
-
-.speed-control {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  color: var(--text-muted);
-  margin-bottom: 7px;
-  white-space: nowrap;
-}
-.speed-control label { font-weight: 600; }
-.speed-control input {
-  width: 55px;
-  accent-color: var(--tr-red);
-  cursor: pointer;
-}
-#speedValue {
-  font-family: 'Orbitron', sans-serif;
-  font-size: 10px;
-  color: #fff;
-  min-width: 30px;
-}
-
-/* ============ RESPONSIVE ============ */
-@media (max-width: 768px) {
-  .auth-container { padding: 26px 20px; }
-  .logo h1 { font-size: 18px; letter-spacing: 2px; }
-  .logo-icon { width: 56px; height: 56px; font-size: 28px; }
-  .brand { font-size: 14px; letter-spacing: 1px; }
-  .welcome-text { display: none; }
-  .app-header { padding: 10px 12px; gap: 10px; }
-  .side-menu { width: 265px; left: -285px; }
-  .app-main { padding: 18px 12px 120px; }
-  .welcome-card { padding: 28px 18px; }
-  .welcome-card h2 { font-size: 19px; }
-  .service-panel { padding: 18px; }
-  .service-title { font-size: 15px; }
-  .music-player { top: 42%; }
-  .notch-btn { width: 32px; height: 56px; font-size: 17px; }
-  .player-panel.open { width: 145px; padding: 12px; }
-  .modal-box { padding: 24px 20px; }
-  .ataturk-quote { font-size: 11px; }
-}
-
-@media (max-width: 480px) {
-  .auth-container { padding: 22px 16px; }
-  .tab-btn { font-size: 12px; padding: 9px; }
-  .btn-primary { font-size: 12px; padding: 13px; }
-  .input-group input { padding: 13px 42px 13px 14px; font-size: 14px; }
-  .service-form input { min-width: 100%; }
-  .service-form button { width: 100%; }
-  .service-output { font-size: 12px; padding: 12px; }
-  .menu-list li { font-size: 13px; padding: 11px 12px; }
-}
-
-/* ============ SCROLLBAR ============ */
-::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-track { background: rgba(0,0,0,0.35); }
-::-webkit-scrollbar-thumb { background: var(--tr-red); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: #ff4d5c; }
