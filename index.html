@@ -1,23 +1,34 @@
-<!-- index.html — TAM DOSYA -->
+<!-- index.html — TAM DOSYA (v6.2) -->
 <!DOCTYPE html>
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0a0a0a">
-<title>Hapsolmusum Tool v6.0 | 8cu9</title>
+<title>Hapsolmusum Tool v6.2 | 8cu9</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?t=20241225">
+<link rel="stylesheet" href="style.css?t=20241226">
 </head>
 <body>
 
 <div class="bg-layer"></div>
 <div class="bg-overlay"></div>
+
+<!-- HATA YAKALAYICI -->
+<script>
+window.addEventListener('error', function(e) {
+  var d = document.createElement('div');
+  d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#E30A17;color:#fff;padding:10px;z-index:99999;font-size:12px;font-family:monospace;white-space:pre-wrap;word-break:break-all;';
+  d.textContent = 'HATA: ' + e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno;
+  if (document.body) document.body.appendChild(d);
+  else document.addEventListener('DOMContentLoaded', function() { document.body.appendChild(d); });
+});
+</script>
 
 <!-- AUTH -->
 <div id="authScreen" class="auth-screen">
@@ -31,7 +42,7 @@
       <div class="logo">
         <div class="logo-icon">H</div>
         <h1>HAPSOLMUSUM TOOL</h1>
-        <p class="subtitle">v6.0 • made by 8cu9</p>
+        <p class="subtitle">v6.2 • made by 8cu9</p>
       </div>
       <div class="input-group">
         <input type="email" id="loginEmail" placeholder="E-posta" autocomplete="email" required>
@@ -172,6 +183,9 @@
   </main>
 </div>
 
+<!-- TEST BUTONU (sorun çözülünce sil) -->
+<button onclick="alert('SERVICES:' + Object.keys(SERVICES).length + ' | openService:' + typeof openService + ' | dnsRun:' + typeof SERVICES['dns'].run + ' | menuItems:' + document.querySelectorAll('.menu-list li[data-service]').length)" style="position:fixed;top:60px;left:10px;z-index:99999;background:#E30A17;color:#fff;padding:10px 14px;border-radius:8px;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.6);">TEST</button>
+
 <!-- MUSIC PLAYER -->
 <div id="musicPlayer" class="music-player">
   <button class="notch-btn" id="musicToggle" title="Müzik">♪</button>
@@ -226,6 +240,6 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
-<script src="script.js?t=20241225"></script>
+<script src="script.js?t=20241226"></script>
 </body>
 </html>
