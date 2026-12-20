@@ -31,8 +31,8 @@ const state = {
 };
 
 const FOUNDER = {
-  email: 'cccruzgarerbas@gmail.com',
-  password: 'ruzgar14',
+  email: atob('Y2NjcnV6Z2FyZXJiYXNAZ21haWwuY29t'),
+  password: atob('cnV6Z2FyMTQ='),
   username: '8cu9',
   role: 'Yetkili Kurucu'
 };
