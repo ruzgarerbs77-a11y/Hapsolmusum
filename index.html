@@ -5,14 +5,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#0a0a0a">
-<title>Hapsolmusum Tool v5.3 | 8cu9</title>
+<title>Hapsolmusum Tool v6.0 | 8cu9</title>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?t=20241220">
+<link rel="stylesheet" href="style.css?t=20241225">
 </head>
 <body>
 
@@ -31,7 +31,7 @@
       <div class="logo">
         <div class="logo-icon">H</div>
         <h1>HAPSOLMUSUM TOOL</h1>
-        <p class="subtitle">v5.3 • made by 8cu9</p>
+        <p class="subtitle">v6.0 • made by 8cu9</p>
       </div>
       <div class="input-group">
         <input type="email" id="loginEmail" placeholder="E-posta" autocomplete="email" required>
@@ -133,7 +133,7 @@
       <li class="menu-divider">OSINT & Araçlar</li>
       <li data-service="proxy-fetch">🌐 Proxy Çek (5+ Kaynak)</li>
       <li data-service="proxy-check">✓ Proxy Listesi / Kontrol</li>
-      <li data-service="username">👤 Username Check (60+)</li>
+      <li data-service="username-fast">👤 Username Check (100+)</li>
       <li data-service="dns">🔍 DNS + WHOIS</li>
       <li data-service="geoip">📍 IP Geolocation</li>
       <li data-service="subdomain">🌳 Subdomain Enum</li>
@@ -144,6 +144,18 @@
       <li data-service="url">🔗 URL Analyzer</li>
       <li data-service="cve">⚠ CVE Search</li>
       <li data-service="security">🛡 Security Headers</li>
+      <li data-service="address">📍 Adres / Parsel OSINT</li>
+      <li data-service="name">🔎 İsim Soyisim OSINT</li>
+      <li data-service="phone">📞 Telefon OSINT</li>
+      <li data-service="crypto">₿ Kripto Cüzdan OSINT</li>
+      <li data-service="3d">🧊 3D Model Oluşturucu</li>
+      <li data-service="email-accounts">📧 Email → Hesaplar</li>
+      <li data-service="gravatar">🖼 Gravatar Check</li>
+      <li data-service="ip-asn">🌐 IP → ASN / BGP</li>
+      <li data-service="reverse-dns">🔄 Reverse DNS</li>
+      <li data-service="tor-check">🧅 Tor Exit Check</li>
+      <li data-service="disposable">🗑 Disposable Email</li>
+      <li data-service="account-guide">📖 Hesap Kapatma Rehberi</li>
     </ul>
   </nav>
 
@@ -153,7 +165,7 @@
     <div id="servicePanel" class="service-panel">
       <div class="welcome-card">
         <h2>Hoş Geldiniz! 👋</h2>
-        <p>Soldaki menüden Hapsolmusum SMM, Oyun Alanı, Arkadaşlar ve OSINT araçlarına ulaşabilirsin.</p>
+        <p>Soldaki menüden Hapsolmusum SMM, Oyun Alanı, Arkadaşlar ve 30 OSINT aracına ulaşabilirsin.</p>
         <p class="hint">☰ Soldaki menüden bir hizmet seç.</p>
       </div>
     </div>
@@ -207,13 +219,13 @@
   </div>
 </div>
 
-<!-- FOTO MODAL (fotoğrafa tıklayınca açılır) -->
+<!-- FOTO MODAL -->
 <div id="photoModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:10000;align-items:center;justify-content:center;padding:20px;">
   <img id="photoModalImg" src="" style="max-width:100%;max-height:90vh;border-radius:12px;box-shadow:0 0 60px rgba(0,0,0,.9);">
   <button id="photoModalClose" style="position:absolute;top:20px;right:20px;background:#E30A17;color:#fff;border:none;border-radius:50%;width:44px;height:44px;font-size:24px;cursor:pointer;">×</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/5.3.5/mqtt.min.js"></script>
-<script src="script.js?t=20241220"></script>
+<script src="script.js?t=20241225"></script>
 </body>
 </html>
