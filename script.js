@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.6 — site-clone menüde + gerçek çekme)
+   script.js — TAM DOSYA (v6.7 — kamera + site-clone fix)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -1081,39 +1081,72 @@ async function svcTelegramCheck(username) {
 async function svcSiteClone(url) {
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   log('info', `> ${url} kaynak kodu çekiliyor...`);
-  try {
-    const res = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), {}, 15000);
-    const html = await res.text();
-    log('ok', `HTML boyutu: ${html.length} karakter`);
 
-    const t = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-    if (t) log('', `Title: ${t[1].trim()}`);
+  const relays = [
+    { name: 'codetabs', url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url) },
+    { name: 'allorigins', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) },
+    { name: 'corsproxy', url: 'https://corsproxy.io/?url=' + encodeURIComponent(url) },
+    { name: 'thingproxy', url: 'https://thingproxy.freeboard.io/fetch/' + url }
+  ];
 
-    const cssLinks = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)];
-    log('info', `CSS dosyaları: ${cssLinks.length}`);
-    cssLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+  let html = null;
+  let usedRelay = null;
+  let lastErr = null;
 
-    const jsLinks = [...html.matchAll(/<script[^>]*src=["']([^"']+)["']/gi)];
-    log('info', `JS dosyaları: ${jsLinks.length}`);
-    jsLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+  for (const r of relays) {
+    log('dim', `Deniyor: ${r.name}...`);
+    try {
+      const res = await fetchTimeout(r.url, {}, 20000);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      if (text && text.length > 100) {
+        html = text;
+        usedRelay = r.name;
+        log('ok', `✓ ${r.name} başarılı (${text.length} karakter)`);
+        break;
+      }
+      throw new Error('Boş yanıt');
+    } catch (e) {
+      lastErr = e.message;
+      log('dim', `✗ ${r.name}: ${e.message}`);
+    }
+  }
 
-    const blob = new Blob([html], { type: 'text/html' });
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = blobUrl;
-    a.download = (url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '_').slice(0, 40)) + '.html';
-    a.textContent = '[HTML İndir]';
-    a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;margin-right:12px;';
-    $('svcOutput').appendChild(a);
+  if (!html) {
+    log('err', '✗ Tüm relay\'ler başarısız. Son hata: ' + lastErr);
+    log('info', 'Hedef site CORS\'a izin vermiyor veya relay\'ler down. Farklı bir site dene.');
+    return;
+  }
 
-    for (const m of cssLinks.slice(0, 5)) {
-      let cssUrl = m[1];
-      if (cssUrl.startsWith('//')) cssUrl = 'https:' + cssUrl;
-      else if (cssUrl.startsWith('/')) cssUrl = new URL(url).origin + cssUrl;
-      else if (!cssUrl.startsWith('http')) cssUrl = new URL(cssUrl, url).href;
-      try {
-        const r = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(cssUrl), {}, 8000);
-        const css = await r.text();
+  const t = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+  if (t) log('', `Title: ${t[1].trim()}`);
+
+  const cssLinks = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)];
+  log('info', `CSS dosyaları: ${cssLinks.length}`);
+  cssLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+
+  const jsLinks = [...html.matchAll(/<script[^>]*src=["']([^"']+)["']/gi)];
+  log('info', `JS dosyaları: ${jsLinks.length}`);
+  jsLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const blobUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = (url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '_').slice(0, 40)) + '.html';
+  a.textContent = '[HTML İndir]';
+  a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;margin-right:12px;';
+  $('svcOutput').appendChild(a);
+
+  for (const m of cssLinks.slice(0, 5)) {
+    let cssUrl = m[1];
+    if (cssUrl.startsWith('//')) cssUrl = 'https:' + cssUrl;
+    else if (cssUrl.startsWith('/')) cssUrl = new URL(url).origin + cssUrl;
+    else if (!cssUrl.startsWith('http')) cssUrl = new URL(cssUrl, url).href;
+    try {
+      const r = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(cssUrl), {}, 10000);
+      const css = await r.text();
+      if (css && css.length > 10) {
         const b = new Blob([css], { type: 'text/css' });
         const u = URL.createObjectURL(b);
         const link = document.createElement('a');
@@ -1122,30 +1155,12 @@ async function svcSiteClone(url) {
         link.textContent = `[CSS: ${link.download}]`;
         link.style.cssText = 'color:#60a5fa;text-decoration:underline;display:inline-block;margin-top:4px;margin-right:8px;';
         $('svcOutput').appendChild(link);
-      } catch {}
-    }
-
-    log('ok', '✓ Kaynak kod çekildi. İndirme linkleri yukarıda.');
-    log('info', 'Not: CORS relay kullanıldı. Hedef site JS render gerektiriyorsa sadece statik HTML gelir.');
-  } catch (e) {
-    log('err', 'Hata: ' + e.message);
-    log('info', 'Alternatif: allorigins relay deneniyor...');
-    try {
-      const res2 = await fetchTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), {}, 15000);
-      const html2 = await res2.text();
-      log('ok', `allorigins başarılı: ${html2.length} karakter`);
-      const blob = new Blob([html2], { type: 'text/html' });
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = (url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '_').slice(0, 40)) + '.html';
-      a.textContent = '[HTML İndir]';
-      a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;';
-      $('svcOutput').appendChild(a);
-    } catch (e2) {
-      log('err', 'allorigins de başarısız: ' + e2.message);
-    }
+      }
+    } catch {}
   }
+
+  log('ok', `✓ Kaynak kod çekildi (${usedRelay} üzerinden).`);
+  log('info', 'Not: Statik HTML gelir. JS render gerektiren sitelerde içerik boş görünebilir.');
 }
 
 function svcLogCheck(url) {
