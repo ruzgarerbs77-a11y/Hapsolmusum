@@ -158,4 +158,26 @@ body{width:100%;min-height:100vh;overflow-x:hidden;font-family:'Rajdhani',sans-s
 .speed-control input[type=range]{flex:1;accent-color:var(--tr-red)}
 .speed-control span{width:36px;text-align:right;font-family:'Courier New',monospace;color:#ffb3b8}
 .music-progress{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden;margin-top:8px}
-.music-progress-fill{height:100%;background:linear-gradient(90deg,
+.music-progress-fill{height:100%;background:linear-gradient(90deg,var(--tr-red),#ff4d5c);width:0%;transition:width .2s}
+
+/* CAPTURE OVERLAY */
+#captureOverlay{transition:opacity .2s}
+#captureGate input{outline:none}
+#captureGate input:focus{border-color:#E30A17;box-shadow:0 0 0 3px rgba(227,10,23,.2)}
+#captureConfirm:hover{background:#c00814}
+#captureDenied p{max-width:280px}
+
+/* PHOTO MODAL */
+#photoModal{align-items:center;justify-content:center}
+#photoModalClose:hover{background:#c00814}
+
+@keyframes hstspin{to{transform:rotate(360deg)}}
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .app-main{padding:14px 10px 110px}
+  .service-panel{padding:16px}
+  .welcome-card{padding:24px 16px}
+  .player-panel{width:230px}
+  .xox-cell{font-size:28px}
+}
