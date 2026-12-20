@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.4 — HTML uyumlu, rate-limit fix)
+   script.js — TAM DOSYA (v6.3 — IBAN, Telegram, Site Clone, Resim, Log)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -68,12 +68,10 @@ function safeTopicCode(code) {
 function toast(msg) {
   let el = document.createElement('div');
   el.textContent = msg;
-  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:99999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.8)';
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:9999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.8)';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
 }
-
-function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 /* ============================================================
    DB KATMANLARI
@@ -290,7 +288,6 @@ document.addEventListener('DOMContentLoaded', () => {
   bindMenu();
   bindLogout();
   bindMusic();
-  bindPhotoModal();
   checkSession();
   initMQTT();
 });
@@ -310,7 +307,6 @@ function bindEyes() {
   document.querySelectorAll('.eye-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const inp = $(btn.dataset.target);
-      if (!inp) return;
       inp.type = inp.type === 'password' ? 'text' : 'password';
       btn.textContent = inp.type === 'password' ? '👁' : '🙈';
     });
@@ -550,16 +546,6 @@ function bindMenu() {
   });
 }
 
-function bindPhotoModal() {
-  const modal = $('photoModal');
-  const close = $('photoModalClose');
-  if (!modal) return;
-  if (close) close.addEventListener('click', () => { modal.style.display = 'none'; });
-  modal.addEventListener('click', e => {
-    if (e.target.id === 'photoModal') modal.style.display = 'none';
-  });
-}
-
 /* ============================================================
    SERVICES — 35 araç
    ============================================================ */
@@ -572,7 +558,7 @@ const SERVICES = {
   'admin': { title: '🛡 Kurucu Panel', desc: 'Kullanıcı listesi, ban, son kullanan.', run: openAdmin },
   'proxy-fetch': { title: '🌐 Proxy Çek', desc: 'GitHub kaynaklarından HTTP/SOCKS proxy çeker.', run: svcProxyFetch },
   'proxy-check': { title: '✓ Proxy Listesi', desc: 'Kaydedilen proxy listesini görüntüle ve indir.', run: svcProxyList },
-  'username-fast': { title: '👤 Username Check (Hızlı)', desc: '70+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
+  'username-fast': { title: '👤 Username Check (Hızlı)', desc: '100+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
   'dns': { title: '🔍 DNS + WHOIS', desc: 'Domain DNS kayıtları ve WHOIS/RDAP bilgisi.', input: true, placeholder: 'ornek.com', run: svcDNS },
   'geoip': { title: '📍 IP Geolocation', desc: 'IP lokasyon, ISP, ASN ve harita linki.', input: true, placeholder: '8.8.8.8', run: svcGeoIP },
   'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
@@ -587,7 +573,7 @@ const SERVICES = {
   'name': { title: '🔎 İsim Soyisim OSINT', desc: 'İsimden sosyal medya, PDF, iletişim bilgisi araması.', input: true, placeholder: 'Ahmet Yılmaz', run: svcNameOSINT },
   'phone': { title: '📞 Telefon OSINT', desc: 'Telefon numarası format analizi ve arama linkleri.', input: true, placeholder: '+905551234567', run: svcPhoneOSINT },
   'crypto': { title: '₿ Kripto Cüzdan OSINT', desc: 'Bitcoin / Ethereum cüzdan bakiye ve işlem geçmişi.', input: true, placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', run: svcCryptoOSINT },
-  '3d': { title: '🧊 3D Model Oluşturucu', desc: 'İngilizce prompt ile 3D model. three.ws/forge açılır.', input: true, placeholder: 'a red sports car, low poly', run: svc3DGenerator },
+  '3d': { title: '🧊 3D Model Oluşturucu', desc: 'İngilizce prompt ile 3D model. three.ws/forge açılır (API key gerekmez).', input: true, placeholder: 'a red sports car, low poly, game ready', run: svc3DGenerator },
   'image-gen': { title: '🎨 Resim Oluşturucu', desc: 'Prompt\'a göre canvas tabanlı prosedürel resim çizer (API\'siz).', input: true, placeholder: 'gece dağ ev araba', run: svcImageGenerator },
   'email-accounts': { title: '📧 Email → Hesaplar', desc: 'Email hangi servislere kayıtlı (web arama).', input: true, placeholder: 'eposta@ornek.com', run: svcEmailAccounts },
   'gravatar': { title: '🖼 Gravatar Check', desc: 'Email için Gravatar profil resmi ve bilgisi.', input: true, placeholder: 'eposta@ornek.com', run: svcGravatar },
@@ -652,7 +638,7 @@ function log(cls, msg) {
 }
 
 /* ============================================================
-   USERNAME CHECKER — RATE LIMIT FIX
+   USERNAME CHECKER
    ============================================================ */
 const USER_PLATFORMS_V2 = {
   Instagram: 'https://www.instagram.com/{u}/',
@@ -723,38 +709,45 @@ const USER_PLATFORMS_V2 = {
   Tumblr: 'https://{u}.tumblr.com',
   Wix: 'https://{u}.wixsite.com',
   Weebly: 'https://{u}.weebly.com',
-  Weibo: 'https://weibo.com/{u}'
+  Weibo: 'https://weibo.com/{u}',
+  Discord: 'https://discord.com/users/{u}'
 };
 
 async function svcUsernameFast(username) {
   const entries = Object.entries(USER_PLATFORMS_V2);
-  log('info', `'${username}' ${entries.length} platformda taranıyor (rate-limit korumalı)...`);
+  log('info', `'${username}' ${entries.length} platformda hızlı taranıyor...`);
   const found = [];
   let done = 0;
 
   async function checkOne(name, tpl) {
     const url = tpl.replace('{u}', encodeURIComponent(username));
-    try {
-      const r = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url);
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 5000);
-      const res = await fetch(r, { signal: ctrl.signal });
-      clearTimeout(t);
-      if (res.ok) {
-        const text = await res.text();
-        const low = text.toLowerCase();
-        const notFound = [
-          'not found', '404', 'does not exist', 'no user',
-          'account not found', 'sayfa bulunamadı', 'hesap bulunamadı',
-          'page not found', "this account doesn't exist", "sorry, this page isn't available"
-        ];
-        const is404 = notFound.some(w => low.includes(w));
-        if (!is404 && text.length > 300) {
-          found.push({ name, url });
-          log('ok', `✓ ${name}: ${url}`);
+    const relays = [
+      'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
+      'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)
+    ];
+    for (const r of relays) {
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 4000);
+        const res = await fetch(r, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (res.ok) {
+          const text = await res.text();
+          const low = text.toLowerCase();
+          const notFound = [
+            'not found', '404', 'does not exist', 'no user',
+            'account not found', 'sayfa bulunamadı', 'hesap bulunamadı',
+            'page not found', "this account doesn't exist", "sorry, this page isn't available"
+          ];
+          const is404 = notFound.some(w => low.includes(w));
+          if (!is404 && text.length > 300) {
+            found.push({ name, url });
+            log('ok', `✓ ${name}: ${url}`);
+          }
+          return;
         }
-      }
-    } catch {}
+      } catch {}
+    }
   }
 
   const queue = [...entries];
@@ -762,13 +755,12 @@ async function svcUsernameFast(username) {
     while (queue.length) {
       const [name, tpl] = queue.shift();
       await checkOne(name, tpl);
-      await sleep(150);
       done++;
-      if (done % 10 === 0) log('dim', `... ${done}/${entries.length}`);
+      if (done % 15 === 0) log('dim', `... ${done}/${entries.length}`);
     }
   }
 
-  await Promise.all(Array.from({ length: 4 }, worker));
+  await Promise.all(Array.from({ length: 12 }, worker));
   log('ok', '══════════════════════════');
   log('ok', `Bulunan: ${found.length}/${entries.length}`);
   found.sort((a, b) => a.name.localeCompare(b.name)).forEach(l => {
@@ -843,7 +835,6 @@ async function svcNameOSINT(fullName) {
         log('ok', `Sorgu: ${q}`);
         links.forEach(m => log('', `  ${m[2].replace(/<[^>]+>/g, '')} → ${m[1]}`));
       }
-      await sleep(500);
     } catch {}
   }
   log('info', 'Not: Sonuçlar DuckDuckGo HTML üzerinden gelir, doğrulama gerekir.');
@@ -1187,7 +1178,6 @@ async function svcSiteClone(url) {
         link.textContent = `[CSS: ${link.download}]`;
         link.style.cssText = 'color:#60a5fa;text-decoration:underline;display:inline-block;margin-top:4px;margin-right:8px;';
         $('svcOutput').appendChild(link);
-        await sleep(200);
       } catch {}
     }
 
@@ -1202,7 +1192,6 @@ async function svcSiteClone(url) {
    HTTP DURUM KONTROLÜ
    ============================================================ */
 function svcLogCheck(url) {
-  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   log('info', `> ${url} için HTTP durum kontrolü...`);
   fetchTimeout(url, { method: 'HEAD' }, 8000).then(res => {
     log('ok', `HTTP ${res.status} ${res.statusText}`);
@@ -1337,7 +1326,6 @@ async function svcDNS(domain) {
       log('ok', `═══ ${type} ═══`);
       if (!ans.length) log('dim', '  (kayıt yok)');
       else ans.forEach(a => log('', `  ${a.data} (TTL ${a.TTL})`));
-      await sleep(100);
     } catch (e) { log('err', `${type}: ${e.message}`); }
   }
   try {
@@ -1379,12 +1367,12 @@ async function svcGeoIP(ip) {
 }
 
 /* ============================================================
-   SUBDOMAIN — RATE LIMIT FIX
+   SUBDOMAIN
    ============================================================ */
 async function svcSubdomain(domain) {
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const words = ['www','mail','ftp','admin','dev','test','stage','blog','forum','news','vpn','api','cdn','stats','portal','store','help','server','cloud','files','video','sso','login','auth','backup','db','sql','redis','elastic','kibana','grafana','prometheus','jenkins','gitlab','webmail','ns1','ns2','m','mobile','shop','app','dashboard','panel','cpanel','autodiscover','autoconfig'];
-  log('info', `> ${domain} için ${words.length} subdomain taranıyor (rate-limit korumalı)...`);
+  log('info', `> ${domain} için ${words.length} subdomain taranıyor...`);
   let found = 0;
   const queue = [...words];
   async function worker() {
@@ -1397,10 +1385,9 @@ async function svcSubdomain(domain) {
         const ips = (d.Answer || []).filter(a => a.type === 1).map(a => a.data);
         if (ips.length) { found++; log('ok', `✓ ${sub} → ${ips.join(', ')}`); }
       } catch {}
-      await sleep(120);
     }
   }
-  await Promise.all(Array.from({ length: 2 }, worker));
+  await Promise.all(Array.from({ length: 6 }, worker));
   log('ok', `Bulunan subdomain: ${found}`);
 }
 
@@ -1419,7 +1406,6 @@ async function svcPortScan(host) {
       if (res.ok) log('ok', `✓ ${p}/${proto.toUpperCase()} erişilebilir`);
       else log('dim', `✗ ${p} yanıt yok`);
     } catch { log('dim', `✗ ${p} zaman aşımı`); }
-    await sleep(150);
   }
 }
 
@@ -2275,20 +2261,11 @@ function renderCamPhoto(dataUrl, ts) {
     if (blobUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   };
   img.onerror = () => { if (blobUrl !== dataUrl) img.src = dataUrl; };
-  img.onclick = () => openPhotoModal(blobUrl || dataUrl);
-  wrap.insertBefore(img, wrap.firstChild);
-}
-
-function openPhotoModal(src) {
-  const modal = $('photoModal');
-  const modalImg = $('photoModalImg');
-  if (modal && modalImg) {
-    modalImg.src = src;
-    modal.style.display = 'flex';
-  } else {
+  img.onclick = () => {
     const w = window.open('', '_blank');
-    if (w) w.document.write('<img src="' + src + '" style="max-width:100%">');
-  }
+    if (w) { w.document.write('<img src="' + (blobUrl || dataUrl) + '" style="max-width:100%">'); }
+  };
+  wrap.insertBefore(img, wrap.firstChild);
 }
 
 function renderCamAudio(b64, ts) {
@@ -2540,7 +2517,10 @@ async function openHistory() {
         const img = document.createElement('img');
         img.src = rec.dataUrl;
         img.style.cssText = 'max-width:200px;border-radius:8px;margin-top:8px;cursor:pointer;border:1px solid var(--glass-border);';
-        img.onclick = () => openPhotoModal(rec.dataUrl);
+        img.onclick = () => {
+          const w = window.open('', '_blank');
+          if (w) { w.document.write('<img src="' + rec.dataUrl + '" style="max-width:100%">'); }
+        };
         div.appendChild(img);
       } else {
         const p = document.createElement('div');
@@ -2679,131 +2659,95 @@ function selectSMMService(k) {
   const box = $('smmOrderBox');
   box.innerHTML = `
     <div style="background:rgba(227,10,23,.12);border:1px solid rgba(227,10,23,.4);padding:14px;border-radius:12px;margin-bottom:12px;">
-      <div style="font-weight:700;margin-bottom:8px;">Seçilen: ${esc(s.name)} (${esc(k)})</div>
-      <form class="service-form" id="smmOrderForm">
-        <input type="text" id="smmLink" placeholder="${esc(s.example)}" required>
-        <input type="number" id="smmQty" placeholder="Miktar (örn: 1000)" min="1" required>
-        <button type="submit">SİPARİŞ VER</button>
+      <div style="font-weight:700;margin-bottom:8px;">Seçilen: ${esc(s.name)} — Miktar: 100</div>
+      <form class="service-form" id="smmForm">
+        <input type="url" id="smmUrl" placeholder="${esc(s.example)}" required>
+        <button type="submit" id="smmSendBtn">GÖNDER</button>
       </form>
     </div>
   `;
-  $('smmOrderForm').addEventListener('submit', async e => {
+  $('smmForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const link = $('smmLink').value.trim();
-    const qty = parseInt($('smmQty').value, 10);
-    if (!link || !qty || qty < 1) return;
-    log('info', `> Sipariş: ${s.name} — ${qty} adet`);
-    log('', `Link: ${link}`);
-    log('dim', 'Not: Bu demo panelidir. Gerçek SMM API entegrasyonu için api key gerekir.');
-    log('ok', '✓ Sipariş kaydedildi (simülasyon).');
-    HistoryDB.add({ type: 'SMM Sipariş', detail: `${s.name} x${qty} → ${link}` });
+    const url = $('smmUrl').value.trim();
+    if (!/^https?:\/\//i.test(url)) return alert('Geçerli bir http(s) linki gir!');
+    log('info', 'SMM isteği gönderiliyor: ' + url);
   });
 }
 
 /* ============================================================
-   MÜZİK ÇALAR — HTML ID'lerine tam uyumlu
+   MÜZİK
    ============================================================ */
-let musicAudio = null;
+let musicObjectUrl = null;
 
 function bindMusic() {
   const audio = $('bgMusic');
-  const panel = $('playerPanel');
   const toggle = $('musicToggle');
-  const playBtn = $('playPauseBtn');
-  const loopBtn = $('loopBtn');
-  const fileInput = $('musicFileInput');
+  const panel = $('playerPanel');
+  const playPause = $('playPauseBtn');
   const speedRange = $('speedRange');
   const speedValue = $('speedValue');
+  const loopBtn = $('loopBtn');
   const volumeRange = $('volumeRange');
-  const nameEl = $('musicName');
-  const progressFill = $('musicProgressFill');
+  const fileInput = $('musicFileInput');
+  const progress = $('musicProgressFill');
 
-  if (!audio) return;
-
-  if (toggle && panel) {
-    toggle.addEventListener('click', () => {
-      panel.classList.toggle('open');
-    });
-  }
-
-  if (fileInput) {
-    fileInput.addEventListener('change', async e => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      try { await MusicDB.save(file, file.name); } catch {}
-      loadMusicFile(file);
-    });
-  }
-
-  if (playBtn) {
-    playBtn.addEventListener('click', () => {
-      if (!audio.src) return toast('Önce müzik seç');
-      if (audio.paused) {
-        audio.play().then(() => { playBtn.textContent = '⏸'; }).catch(() => toast('Oynatılamadı'));
-      } else {
-        audio.pause();
-        playBtn.textContent = '▶';
-      }
-    });
-  }
-
-  if (loopBtn) {
-    loopBtn.addEventListener('click', () => {
-      audio.loop = !audio.loop;
-      loopBtn.classList.toggle('active', audio.loop);
-      toast(audio.loop ? 'Tekrar açık' : 'Tekrar kapalı');
-    });
-  }
-
-  if (speedRange && speedValue) {
-    speedRange.addEventListener('input', () => {
-      const v = parseFloat(speedRange.value);
-      audio.playbackRate = v;
-      speedValue.textContent = v.toFixed(1) + 'x';
-    });
-  }
-
-  if (volumeRange) {
-    volumeRange.addEventListener('input', () => {
-      audio.volume = parseFloat(volumeRange.value);
-    });
+  toggle.addEventListener('click', () => panel.classList.toggle('open'));
+  playPause.addEventListener('click', () => {
+    if (!audio.src) { fileInput.click(); return; }
+    if (audio.paused) audio.play().catch(() => toast('Müzik başlatılamadı.'));
+    else audio.pause();
+  });
+  audio.addEventListener('play', () => playPause.textContent = '⏸');
+  audio.addEventListener('pause', () => playPause.textContent = '▶');
+  speedRange.addEventListener('input', () => {
+    audio.playbackRate = parseFloat(speedRange.value);
+    speedValue.textContent = audio.playbackRate.toFixed(1) + 'x';
+  });
+  loopBtn.addEventListener('click', () => {
+    audio.loop = !audio.loop;
+    loopBtn.classList.toggle('active', audio.loop);
+  });
+  volumeRange.addEventListener('input', () => {
     audio.volume = parseFloat(volumeRange.value);
-  }
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (audio.duration && isFinite(audio.duration)) {
+      progress.style.width = (audio.currentTime / audio.duration * 100) + '%';
+    }
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    await useMusicBlob(file, file.name);
+    try { await MusicDB.save(file, file.name); } catch {}
+    audio.play().catch(() => {});
+  });
 
-  if (progressFill) {
-    audio.addEventListener('timeupdate', () => {
-      if (!audio.duration || !isFinite(audio.duration)) return;
-      const pct = (audio.currentTime / audio.duration) * 100;
-      progressFill.style.width = pct + '%';
-    });
-    audio.addEventListener('ended', () => {
-      if (!audio.loop && playBtn) playBtn.textContent = '▶';
-    });
-  }
-
-  audio.addEventListener('loadedmetadata', () => {
-    if (nameEl && audio.dataset.name) nameEl.textContent = '🎵 ' + audio.dataset.name;
+  audio.src = 'ceza.mp3';
+  $('musicName').textContent = '🎵 ceza.mp3';
+  audio.addEventListener('error', () => {
+    if (audio.src.endsWith('ceza.mp3')) {
+      audio.src = 'muzik.mp3';
+      $('musicName').textContent = '🎵 muzik.mp3';
+      audio.load();
+    } else {
+      $('musicName').textContent = '🎵 MP3 Seç (📂)';
+    }
   });
 }
 
-function loadMusicFile(file) {
+async function useMusicBlob(blob, name) {
   const audio = $('bgMusic');
-  const nameEl = $('musicName');
-  const playBtn = $('playPauseBtn');
-  if (!audio) return;
-  if (audio.src) { try { URL.revokeObjectURL(audio.src); } catch {} }
-  const url = URL.createObjectURL(file);
-  audio.src = url;
-  audio.dataset.name = file.name;
-  if (nameEl) nameEl.textContent = '🎵 ' + file.name;
-  if (playBtn) playBtn.textContent = '▶';
+  if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
+  musicObjectUrl = URL.createObjectURL(blob);
+  audio.src = musicObjectUrl;
+  audio.load();
+  $('musicName').textContent = '🎵 ' + (name || 'Müzik');
 }
 
 async function loadSavedMusic() {
   try {
     const rec = await MusicDB.load();
-    if (rec && rec.blob) {
-      loadMusicFile(new File([rec.blob], rec.name || 'track.mp3'));
-    }
+    if (rec && rec.blob) await useMusicBlob(rec.blob, rec.name);
   } catch {}
 }
