@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#E30A17">
-<title>MULTI TOOL v2.1 | 8cu9</title>
+<title>Hapsolmusum Tool v3.0 | 8cu9</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -23,9 +23,9 @@
     <!-- LOGIN -->
     <form id="loginForm" class="auth-form active">
       <div class="logo">
-        <div class="logo-icon">M</div>
-        <h1>MULTI TOOL</h1>
-        <p class="subtitle">v2.1 • made by 8cu9</p>
+        <div class="logo-icon">H</div>
+        <h1>HAPSOLMUSUM TOOL</h1>
+        <p class="subtitle">v3.0 • made by 8cu9</p>
       </div>
       <div class="input-group">
         <input type="email" id="loginEmail" placeholder="E-posta" autocomplete="email" required>
@@ -35,18 +35,14 @@
         <button type="button" class="eye-btn" data-target="loginPassword">👁</button>
       </div>
       <button type="submit" class="btn-primary">GİRİŞ YAP</button>
-      <div class="demo-info">
-        <strong>👑 Kurucu Giriş</strong><br>
-        cccruzgarerbas@gmail.com / ruzgar14
-      </div>
     </form>
 
     <!-- REGISTER -->
     <form id="registerForm" class="auth-form">
       <div class="logo">
-        <div class="logo-icon">M</div>
+        <div class="logo-icon">H</div>
         <h1>KAYIT OL</h1>
-        <p class="subtitle">Yeni hesap oluştur</p>
+        <p class="subtitle">Hapsolmusum Tool'a katıl</p>
       </div>
       <div class="input-group">
         <input type="email" id="regEmail" placeholder="E-posta" required>
@@ -79,18 +75,24 @@
 <div id="verifyModal" class="modal-overlay">
   <div class="modal-box">
     <h2>📧 E-posta Doğrulama</h2>
-    <p>6 haneli doğrulama kodu gönderildi.</p>
+    <p id="verifySubtitle">6 haneli doğrulama kodu e-postana gönderildi.</p>
     <div class="demo-code">
-      Demo Kodu: <span id="demoCode">------</span>
-      <div class="demo-hint">(Gerçek site olsa e-postana gelirdi)</div>
+      Güvenlik Kodu: <span id="demoCode">------</span>
+      <div class="demo-hint" id="mailStatus">FormSubmit ile e-posta gönderiliyor...</div>
     </div>
-    <div class="input-group">
-      <input type="text" id="verifyCode" placeholder="6 haneli kod" maxlength="6" inputmode="numeric">
+    <div class="otp-inputs" id="otpInputs">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
+      <input type="text" maxlength="1" inputmode="numeric">
     </div>
     <div class="modal-actions">
       <button id="verifyBtn" class="btn-primary">DOĞRULA</button>
       <button id="cancelVerify" class="btn-secondary">İPTAL</button>
     </div>
+    <button id="resendCodeBtn" class="link-btn" disabled>Tekrar Gönder (60s)</button>
   </div>
 </div>
 
@@ -101,7 +103,7 @@
       <span></span><span></span><span></span>
     </button>
     <div class="header-title">
-      <span class="brand">MULTI TOOL</span>
+      <span class="brand">HAPSOLMUSUM TOOL</span>
     </div>
     <div class="header-right">
       <span id="welcomeText" class="welcome-text"></span>
@@ -113,8 +115,13 @@
     <div class="menu-header">
       <div class="menu-user" id="menuUser">-</div>
       <div class="menu-role" id="menuRole">-</div>
+      <div class="menu-friend-code">Kod: <span id="menuFriendCode">-</span></div>
     </div>
     <ul class="menu-list">
+      <li data-service="smm">🚀 SMM Panel (78 Servis)</li>
+      <li data-service="games">🎮 Oyun Alanı (XOX Online)</li>
+      <li data-service="friends">👥 Arkadaşlar & Davet</li>
+      <li class="menu-divider">OSINT & Araçlar</li>
       <li data-service="proxy-fetch">🌐 Proxy Çek</li>
       <li data-service="proxy-check">✓ Proxy Checker</li>
       <li data-service="username">👤 Username Check</li>
@@ -137,7 +144,7 @@
     <div id="servicePanel" class="service-panel">
       <div class="welcome-card">
         <h2>Hoş Geldiniz! 👋</h2>
-        <p>Hamburger menüden hizmetlerimize ulaşabilirsiniz.</p>
+        <p>Hamburger menüden SMM Paneli, Online Oyunlar, Arkadaşlar ve OSINT araçlarına ulaşabilirsiniz.</p>
         <p class="hint">☰ Soldaki menüden bir hizmet seçin.</p>
       </div>
     </div>
@@ -161,6 +168,6 @@
 
 <audio id="bgMusic" src="ceza.mp3" loop preload="auto"></audio>
 
-<script src="script.js"></script>
+<script src="script.js?v=3"></script>
 </body>
 </html>
