@@ -6,29 +6,40 @@
   --text:#fff;
   --text-muted:rgba(255,255,255,.78);
 }
-html,body{width:100%;min-height:100vh;overflow-x:hidden;font-family:'Rajdhani',sans-serif;background:#050505;color:var(--text)}
 
-/* Şeffaf arka plan - Atatürk fotoğrafı net görünür */
-body::before{
-  content:'';
-  position:fixed;inset:0;
-  background-image:
-    linear-gradient(rgba(0,0,0,0.08), rgba(0,0,0,0.22)),
-    url('IMG_9313.jpeg'),
-    url('atam.jpg');
-  background-size:cover, cover, cover;
-  background-position:center;
-  background-repeat:no-repeat;
-  background-color:#0a0a0a;
-  z-index:-2;
+html{
+  width:100%;
+  min-height:100vh;
+  background:#0a0a0a;
 }
-body::after{
-  content:'';
-  position:fixed;inset:0;
+
+body{
+  width:100%;
+  min-height:100vh;
+  overflow-x:hidden;
+  font-family:'Rajdhani',sans-serif;
+  background:transparent !important;
+  color:var(--text);
+  position:relative;
+}
+
+.bg-layer{
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  background:url('IMG_9313.jpeg') center center / cover no-repeat;
+  background-color:#0a0a0a;
+}
+
+.bg-overlay{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
   background:
+    linear-gradient(rgba(0,0,0,0.08), rgba(0,0,0,0.22)),
     radial-gradient(circle at 15% 15%, rgba(227,10,23,.12), transparent 55%),
     radial-gradient(circle at 85% 85%, rgba(227,10,23,.10), transparent 55%);
-  z-index:-1;pointer-events:none;
 }
 
 /* AUTH */
@@ -164,6 +175,23 @@ body::after{
 .service-output .warn{color:#fbbf24}
 .service-output .dim{color:rgba(255,255,255,.6)}
 
+/* SMM CARDS */
+.grid-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.cat-card{
+  background:rgba(255,255,255,.05);border:1px solid var(--glass-border);border-radius:11px;
+  padding:11px;text-align:center;cursor:pointer;font-weight:600;font-size:13px;
+}
+.cat-card:hover,.cat-card.active{border-color:var(--tr-red);background:rgba(227,10,23,.2)}
+.svc-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 12px;background:rgba(255,255,255,.04);
+  border:1px solid var(--glass-border);border-radius:9px;margin-bottom:6px;cursor:pointer;font-size:13px;
+}
+.svc-item:hover{border-color:var(--tr-red)}
+.progress-box{background:rgba(0,0,0,.6);padding:12px;border-radius:10px;margin-top:10px}
+.progress-bar{height:10px;background:rgba(255,255,255,.12);border-radius:5px;overflow:hidden;margin:8px 0}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--tr-red),#ff4d5c);transition:width .35s}
+
 /* GAMES */
 .game-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .game-tab{
@@ -217,7 +245,6 @@ body::after{
 .music-progress{height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}
 .music-progress-fill{height:100%;width:0%;background:var(--tr-red)}
 
-/* Responsive */
 @media (max-width:600px){
   .brand{font-size:13px}
   .welcome-text{display:none}
