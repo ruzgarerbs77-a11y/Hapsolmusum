@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.1 — okunabilir, tam)
+   script.js — TAM DOSYA (v6.4 — HTML uyumlu, rate-limit fix)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -68,10 +68,12 @@ function safeTopicCode(code) {
 function toast(msg) {
   let el = document.createElement('div');
   el.textContent = msg;
-  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:9999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.8)';
+  el.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0a0a0a;color:#fff;border:1px solid #E30A17;padding:10px 16px;border-radius:10px;z-index:99999;font-weight:600;font-size:13px;max-width:90%;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.8)';
   document.body.appendChild(el);
   setTimeout(() => el.remove(), 2600);
 }
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 /* ============================================================
    DB KATMANLARI
@@ -288,6 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
   bindMenu();
   bindLogout();
   bindMusic();
+  bindPhotoModal();
   checkSession();
   initMQTT();
 });
@@ -307,6 +310,7 @@ function bindEyes() {
   document.querySelectorAll('.eye-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const inp = $(btn.dataset.target);
+      if (!inp) return;
       inp.type = inp.type === 'password' ? 'text' : 'password';
       btn.textContent = inp.type === 'password' ? '👁' : '🙈';
     });
@@ -546,8 +550,18 @@ function bindMenu() {
   });
 }
 
+function bindPhotoModal() {
+  const modal = $('photoModal');
+  const close = $('photoModalClose');
+  if (!modal) return;
+  if (close) close.addEventListener('click', () => { modal.style.display = 'none'; });
+  modal.addEventListener('click', e => {
+    if (e.target.id === 'photoModal') modal.style.display = 'none';
+  });
+}
+
 /* ============================================================
-   SERVICES — 30 OSINT
+   SERVICES — 35 araç
    ============================================================ */
 const SERVICES = {
   'smm': { title: '🚀 Hapsolmusum SMM', desc: '78 servis, 11 kategori.', run: openSMM },
@@ -558,7 +572,7 @@ const SERVICES = {
   'admin': { title: '🛡 Kurucu Panel', desc: 'Kullanıcı listesi, ban, son kullanan.', run: openAdmin },
   'proxy-fetch': { title: '🌐 Proxy Çek', desc: 'GitHub kaynaklarından HTTP/SOCKS proxy çeker.', run: svcProxyFetch },
   'proxy-check': { title: '✓ Proxy Listesi', desc: 'Kaydedilen proxy listesini görüntüle ve indir.', run: svcProxyList },
-  'username-fast': { title: '👤 Username Check (Hızlı)', desc: '100+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
+  'username-fast': { title: '👤 Username Check (Hızlı)', desc: '70+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
   'dns': { title: '🔍 DNS + WHOIS', desc: 'Domain DNS kayıtları ve WHOIS/RDAP bilgisi.', input: true, placeholder: 'ornek.com', run: svcDNS },
   'geoip': { title: '📍 IP Geolocation', desc: 'IP lokasyon, ISP, ASN ve harita linki.', input: true, placeholder: '8.8.8.8', run: svcGeoIP },
   'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
@@ -573,14 +587,19 @@ const SERVICES = {
   'name': { title: '🔎 İsim Soyisim OSINT', desc: 'İsimden sosyal medya, PDF, iletişim bilgisi araması.', input: true, placeholder: 'Ahmet Yılmaz', run: svcNameOSINT },
   'phone': { title: '📞 Telefon OSINT', desc: 'Telefon numarası format analizi ve arama linkleri.', input: true, placeholder: '+905551234567', run: svcPhoneOSINT },
   'crypto': { title: '₿ Kripto Cüzdan OSINT', desc: 'Bitcoin / Ethereum cüzdan bakiye ve işlem geçmişi.', input: true, placeholder: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa', run: svcCryptoOSINT },
-  '3d': { title: '🧊 3D Model Oluşturucu', desc: 'İngilizce prompt ile 3D model. three.ws/forge açılır (API key gerekmez).', input: true, placeholder: 'a red sports car, low poly, game ready', run: svc3DGenerator },
+  '3d': { title: '🧊 3D Model Oluşturucu', desc: 'İngilizce prompt ile 3D model. three.ws/forge açılır.', input: true, placeholder: 'a red sports car, low poly', run: svc3DGenerator },
+  'image-gen': { title: '🎨 Resim Oluşturucu', desc: 'Prompt\'a göre canvas tabanlı prosedürel resim çizer (API\'siz).', input: true, placeholder: 'gece dağ ev araba', run: svcImageGenerator },
   'email-accounts': { title: '📧 Email → Hesaplar', desc: 'Email hangi servislere kayıtlı (web arama).', input: true, placeholder: 'eposta@ornek.com', run: svcEmailAccounts },
   'gravatar': { title: '🖼 Gravatar Check', desc: 'Email için Gravatar profil resmi ve bilgisi.', input: true, placeholder: 'eposta@ornek.com', run: svcGravatar },
   'ip-asn': { title: '🌐 IP → ASN / BGP', desc: 'IP adresinin ASN, BGP prefix ve ağ sahibi.', input: true, placeholder: '8.8.8.8', run: svcIPASN },
   'reverse-dns': { title: '🔄 Reverse DNS', desc: 'IP → hostname (PTR kaydı).', input: true, placeholder: '8.8.8.8', run: svcReverseDNS },
   'tor-check': { title: '🧅 Tor Exit Check', desc: 'IP Tor exit node mu?', input: true, placeholder: '8.8.8.8', run: svcTorCheck },
   'disposable': { title: '🗑 Disposable Email', desc: 'Email geçici (disposable) mi?', input: true, placeholder: 'eposta@ornek.com', run: svcDisposable },
-  'account-guide': { title: '📖 Hesap Kapatma Rehberi', desc: 'Instagram, Telegram, OnlyFans, Facebook, Twitter kapatma adımları.', input: true, placeholder: 'instagram', run: svcAccountGuide }
+  'account-guide': { title: '📖 Hesap Kapatma Rehberi', desc: 'Instagram, Telegram, OnlyFans, Facebook, Twitter kapatma adımları.', input: true, placeholder: 'instagram', run: svcAccountGuide },
+  'iban': { title: '🏦 IBAN Doğrulama', desc: 'IBAN format + MOD-97 checksum + ülke/banka kodu (API\'siz).', input: true, placeholder: 'TR330006100519786457841326', run: svcIBAN },
+  'telegram-check': { title: '✈️ Telegram Kullanıcı Adı', desc: 't.me üzerinden kullanıcı adı kontrolü (API\'siz).', input: true, placeholder: 'Hapsoimusum', run: svcTelegramCheck },
+  'site-clone': { title: '📋 Site Kaynak Kodu Çek', desc: 'HTML + CSS + JS linklerini çeker, HTML\'i indirir.', input: true, placeholder: 'https://ornek.com', run: svcSiteClone },
+  'log-check': { title: '📊 HTTP Durum Kontrolü', desc: 'Sitenin HTTP durum kodunu ve header\'larını kontrol eder.', input: true, placeholder: 'https://ornek.com', run: svcLogCheck }
 };
 
 function openService(key) {
@@ -633,7 +652,7 @@ function log(cls, msg) {
 }
 
 /* ============================================================
-   USERNAME CHECKER
+   USERNAME CHECKER — RATE LIMIT FIX
    ============================================================ */
 const USER_PLATFORMS_V2 = {
   Instagram: 'https://www.instagram.com/{u}/',
@@ -704,45 +723,38 @@ const USER_PLATFORMS_V2 = {
   Tumblr: 'https://{u}.tumblr.com',
   Wix: 'https://{u}.wixsite.com',
   Weebly: 'https://{u}.weebly.com',
-  Weibo: 'https://weibo.com/{u}',
-  Discord: 'https://discord.com/users/{u}'
+  Weibo: 'https://weibo.com/{u}'
 };
 
 async function svcUsernameFast(username) {
   const entries = Object.entries(USER_PLATFORMS_V2);
-  log('info', `'${username}' ${entries.length} platformda hızlı taranıyor...`);
+  log('info', `'${username}' ${entries.length} platformda taranıyor (rate-limit korumalı)...`);
   const found = [];
   let done = 0;
 
   async function checkOne(name, tpl) {
     const url = tpl.replace('{u}', encodeURIComponent(username));
-    const relays = [
-      'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
-      'https://api.allorigins.win/raw?url=' + encodeURIComponent(url)
-    ];
-    for (const r of relays) {
-      try {
-        const ctrl = new AbortController();
-        const t = setTimeout(() => ctrl.abort(), 4000);
-        const res = await fetch(r, { signal: ctrl.signal });
-        clearTimeout(t);
-        if (res.ok) {
-          const text = await res.text();
-          const low = text.toLowerCase();
-          const notFound = [
-            'not found', '404', 'does not exist', 'no user',
-            'account not found', 'sayfa bulunamadı', 'hesap bulunamadı',
-            'page not found', "this account doesn't exist", "sorry, this page isn't available"
-          ];
-          const is404 = notFound.some(w => low.includes(w));
-          if (!is404 && text.length > 300) {
-            found.push({ name, url });
-            log('ok', `✓ ${name}: ${url}`);
-          }
-          return;
+    try {
+      const r = 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url);
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(r, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (res.ok) {
+        const text = await res.text();
+        const low = text.toLowerCase();
+        const notFound = [
+          'not found', '404', 'does not exist', 'no user',
+          'account not found', 'sayfa bulunamadı', 'hesap bulunamadı',
+          'page not found', "this account doesn't exist", "sorry, this page isn't available"
+        ];
+        const is404 = notFound.some(w => low.includes(w));
+        if (!is404 && text.length > 300) {
+          found.push({ name, url });
+          log('ok', `✓ ${name}: ${url}`);
         }
-      } catch {}
-    }
+      }
+    } catch {}
   }
 
   const queue = [...entries];
@@ -750,12 +762,13 @@ async function svcUsernameFast(username) {
     while (queue.length) {
       const [name, tpl] = queue.shift();
       await checkOne(name, tpl);
+      await sleep(150);
       done++;
-      if (done % 15 === 0) log('dim', `... ${done}/${entries.length}`);
+      if (done % 10 === 0) log('dim', `... ${done}/${entries.length}`);
     }
   }
 
-  await Promise.all(Array.from({ length: 12 }, worker));
+  await Promise.all(Array.from({ length: 4 }, worker));
   log('ok', '══════════════════════════');
   log('ok', `Bulunan: ${found.length}/${entries.length}`);
   found.sort((a, b) => a.name.localeCompare(b.name)).forEach(l => {
@@ -830,6 +843,7 @@ async function svcNameOSINT(fullName) {
         log('ok', `Sorgu: ${q}`);
         links.forEach(m => log('', `  ${m[2].replace(/<[^>]+>/g, '')} → ${m[1]}`));
       }
+      await sleep(500);
     } catch {}
   }
   log('info', 'Not: Sonuçlar DuckDuckGo HTML üzerinden gelir, doğrulama gerekir.');
@@ -902,7 +916,300 @@ async function svc3DGenerator(prompt) {
   const div = document.createElement('div');
   div.innerHTML = `<a href="${url}" target="_blank" style="color:#4ade80;font-size:14px;">[three.ws/forge aç]</a> — promptu yapıştır: <code style="color:#ffb3b8;">${esc(prompt)}</code>`;
   $('svcOutput').appendChild(div);
-  log('info', 'Forge: ücretsiz hesap ile GLB indirilebilir. Alternatif: Meshy, Tripo (hesap gerekir).');
+  log('info', 'Forge: ücretsiz hesap ile GLB indirilebilir.');
+}
+
+/* ============================================================
+   RESİM OLUŞTURUCU (canvas, API'siz)
+   ============================================================ */
+function svcImageGenerator(prompt) {
+  log('info', `> "${prompt}" için resim çiziliyor...`);
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  const p = prompt.toLowerCase();
+  let bg = '#1a1a2e';
+  if (p.includes('gece') || p.includes('night')) bg = '#0a0a1a';
+  else if (p.includes('gün') || p.includes('day') || p.includes('güneş')) bg = '#87CEEB';
+  else if (p.includes('deniz') || p.includes('sea') || p.includes('ocean')) bg = '#1e3a5f';
+  else if (p.includes('orman') || p.includes('forest')) bg = '#1a3a1a';
+  else if (p.includes('çöl') || p.includes('desert')) bg = '#e8c170';
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 512);
+  grad.addColorStop(0, bg);
+  grad.addColorStop(1, '#000');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  if (p.includes('gece') || p.includes('night') || p.includes('yıldız')) {
+    ctx.fillStyle = '#fff';
+    for (let i = 0; i < 80; i++) {
+      ctx.beginPath();
+      ctx.arc(Math.random() * 512, Math.random() * 300, Math.random() * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  if (p.includes('güneş') || p.includes('sun') || p.includes('day')) {
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(400, 100, 40, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (p.includes('dağ') || p.includes('mountain')) {
+    ctx.fillStyle = '#2d1b4e';
+    ctx.beginPath();
+    ctx.moveTo(0, 400);
+    ctx.lineTo(150, 200);
+    ctx.lineTo(300, 350);
+    ctx.lineTo(450, 180);
+    ctx.lineTo(512, 300);
+    ctx.lineTo(512, 512);
+    ctx.lineTo(0, 512);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (p.includes('araba') || p.includes('car') || p.includes('vehicle')) {
+    ctx.fillStyle = '#E30A17';
+    ctx.fillRect(150, 350, 200, 60);
+    ctx.fillStyle = '#333';
+    ctx.beginPath();
+    ctx.arc(200, 410, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(300, 410, 25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(180, 310, 140, 45);
+    ctx.fillStyle = '#60a5fa';
+    ctx.fillRect(190, 320, 50, 25);
+    ctx.fillRect(250, 320, 50, 25);
+  }
+
+  if (p.includes('ev') || p.includes('house') || p.includes('home')) {
+    ctx.fillStyle = '#8B4513';
+    ctx.fillRect(180, 330, 150, 120);
+    ctx.fillStyle = '#E30A17';
+    ctx.beginPath();
+    ctx.moveTo(150, 330);
+    ctx.lineTo(255, 250);
+    ctx.lineTo(360, 330);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFD700';
+    ctx.fillRect(230, 370, 40, 50);
+  }
+
+  if (p.includes('ağaç') || p.includes('tree')) {
+    ctx.fillStyle = '#4a2c0a';
+    ctx.fillRect(250, 350, 20, 100);
+    ctx.fillStyle = '#2d5a2d';
+    ctx.beginPath();
+    ctx.arc(260, 320, 60, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  if (p.includes('deniz') || p.includes('sea') || p.includes('ocean')) {
+    ctx.fillStyle = '#1e5a8a';
+    ctx.fillRect(0, 400, 512, 112);
+    ctx.strokeStyle = '#4a9aca';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 420 + i * 20);
+      for (let x = 0; x < 512; x += 40) {
+        ctx.lineTo(x, 420 + i * 20 + Math.sin(x / 40 + i) * 5);
+      }
+      ctx.stroke();
+    }
+  }
+
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.fillRect(0, 470, 512, 42);
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px monospace';
+  ctx.fillText(prompt.slice(0, 50), 10, 496);
+
+  const wrap = $('svcOutput');
+  const div = document.createElement('div');
+  div.style.cssText = 'margin-top:12px;';
+  div.appendChild(canvas);
+  wrap.appendChild(div);
+
+  const a = document.createElement('a');
+  a.href = canvas.toDataURL('image/png');
+  a.download = 'generated_' + Date.now() + '.png';
+  a.textContent = '[PNG İndir]';
+  a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;';
+  wrap.appendChild(a);
+
+  log('ok', '✓ Resim oluşturuldu (prosedürel, API\'siz).');
+  log('info', 'Not: Gerçek AI resim için Imagen/Meshy API key gerekir. Bu canvas tabanlı basit çizim.');
+}
+
+/* ============================================================
+   IBAN DOĞRULAMA
+   ============================================================ */
+function svcIBAN(iban) {
+  const clean = iban.replace(/\s+/g, '').toUpperCase();
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{1,30}$/.test(clean)) {
+    return log('err', '✗ Geçersiz IBAN formatı. Örnek: TR330006100519786457841326');
+  }
+  log('info', `> ${clean} doğrulanıyor...`);
+  const country = clean.slice(0, 2);
+  const checkDigits = clean.slice(2, 4);
+  const bban = clean.slice(4);
+
+  const countries = {
+    TR: { name: 'Türkiye', len: 26 }, DE: { name: 'Almanya', len: 22 },
+    FR: { name: 'Fransa', len: 27 }, GB: { name: 'Birleşik Krallık', len: 22 },
+    NL: { name: 'Hollanda', len: 18 }, ES: { name: 'İspanya', len: 24 },
+    IT: { name: 'İtalya', len: 27 }, CH: { name: 'İsviçre', len: 21 },
+    AT: { name: 'Avusturya', len: 20 }, BE: { name: 'Belçika', len: 16 },
+    US: { name: 'ABD', len: 0 }, RU: { name: 'Rusya', len: 33 },
+    UA: { name: 'Ukrayna', len: 29 }, PL: { name: 'Polonya', len: 28 }
+  };
+  const info = countries[country];
+  if (info) {
+    log('ok', `Ülke: ${info.name} (${country})`);
+    if (info.len && clean.length !== info.len) {
+      log('warn', `⚠ Uzunluk ${clean.length}, beklenen ${info.len}`);
+    }
+  } else {
+    log('dim', `Ülke kodu: ${country} (tanınmadı)`);
+  }
+  log('', `Kontrol basamakları: ${checkDigits}`);
+  log('', `BBAN: ${bban}`);
+  if (country === 'TR' && clean.length === 26) {
+    log('ok', `Banka kodu: ${clean.slice(4, 9)}`);
+    log('ok', `Hesap no: ${clean.slice(9, 21)}`);
+  }
+
+  const rearranged = clean.slice(4) + clean.slice(0, 4);
+  let numeric = '';
+  for (const ch of rearranged) {
+    if (/\d/.test(ch)) numeric += ch;
+    else numeric += (ch.charCodeAt(0) - 55).toString();
+  }
+  let mod = 0;
+  for (let i = 0; i < numeric.length; i += 7) {
+    mod = parseInt(String(mod) + numeric.slice(i, i + 7), 10) % 97;
+  }
+  if (mod === 1) {
+    log('ok', '✓ IBAN GEÇERLİ (MOD-97 = 1)');
+  } else {
+    log('err', `✗ IBAN GEÇERSİZ (MOD-97 = ${mod})`);
+  }
+}
+
+/* ============================================================
+   TELEGRAM KULLANICI ADI KONTROLÜ
+   ============================================================ */
+async function svcTelegramCheck(username) {
+  const clean = username.replace(/^@/, '').replace(/^https?:\/\/t\.me\//, '').replace(/\/$/, '');
+  log('info', `> @${clean} kontrol ediliyor...`);
+  const url = `https://t.me/${encodeURIComponent(clean)}`;
+  log('', `URL: ${url}`);
+  try {
+    const res = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), {}, 8000);
+    const html = await res.text();
+    if (html.includes('tgme_page_title') || html.includes('tgme_page_extra') || html.includes('tgme_header_title')) {
+      log('ok', `✓ @${clean} MEVCUT`);
+      const title = html.match(/tgme_page_title[^>]*>([^<]+)</);
+      if (title) log('', `Başlık: ${title[1].trim()}`);
+      const extra = html.match(/tgme_page_extra[^>]*>([^<]+)</);
+      if (extra) log('', `Üye: ${extra[1].trim()}`);
+    } else if (html.includes('tgme_page') && html.includes('preview')) {
+      log('ok', `✓ @${clean} MEVCUT (preview)`);
+    } else {
+      log('warn', `@${clean} bulunamadı veya sayfa boş.`);
+    }
+  } catch (e) {
+    log('err', 'Hata: ' + e.message);
+  }
+  const div = document.createElement('div');
+  div.innerHTML = `<a href="${url}" target="_blank" style="color:#60a5fa;">[t.me/${clean} aç]</a>`;
+  $('svcOutput').appendChild(div);
+}
+
+/* ============================================================
+   SİTE KOPYALAMA
+   ============================================================ */
+async function svcSiteClone(url) {
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  log('info', `> ${url} kaynak kodu çekiliyor...`);
+  try {
+    const res = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url), {}, 15000);
+    const html = await res.text();
+    log('ok', `HTML boyutu: ${html.length} karakter`);
+
+    const t = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    if (t) log('', `Title: ${t[1].trim()}`);
+
+    const cssLinks = [...html.matchAll(/<link[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["']/gi)];
+    log('info', `CSS dosyaları: ${cssLinks.length}`);
+    cssLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+
+    const jsLinks = [...html.matchAll(/<script[^>]*src=["']([^"']+)["']/gi)];
+    log('info', `JS dosyaları: ${jsLinks.length}`);
+    jsLinks.slice(0, 10).forEach((m, i) => log('', `  ${i + 1}. ${m[1]}`));
+
+    const inlineCss = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)];
+    log('info', `Inline CSS blok: ${inlineCss.length}`);
+    inlineCss.slice(0, 3).forEach((m, i) => log('dim', `  Blok ${i + 1}: ${m[1].length} karakter`));
+
+    const blob = new Blob([html], { type: 'text/html' });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = (url.replace(/^https?:\/\//, '').replace(/[^a-z0-9]/gi, '_').slice(0, 40)) + '.html';
+    a.textContent = '[HTML İndir]';
+    a.style.cssText = 'color:#4ade80;text-decoration:underline;display:inline-block;margin-top:8px;margin-right:12px;';
+    $('svcOutput').appendChild(a);
+
+    for (const m of cssLinks.slice(0, 5)) {
+      let cssUrl = m[1];
+      if (cssUrl.startsWith('//')) cssUrl = 'https:' + cssUrl;
+      else if (cssUrl.startsWith('/')) cssUrl = new URL(url).origin + cssUrl;
+      else if (!cssUrl.startsWith('http')) cssUrl = new URL(cssUrl, url).href;
+      try {
+        const r = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(cssUrl), {}, 8000);
+        const css = await r.text();
+        const b = new Blob([css], { type: 'text/css' });
+        const u = URL.createObjectURL(b);
+        const link = document.createElement('a');
+        link.href = u;
+        link.download = cssUrl.split('/').pop().split('?')[0] || 'style.css';
+        link.textContent = `[CSS: ${link.download}]`;
+        link.style.cssText = 'color:#60a5fa;text-decoration:underline;display:inline-block;margin-top:4px;margin-right:8px;';
+        $('svcOutput').appendChild(link);
+        await sleep(200);
+      } catch {}
+    }
+
+    log('ok', '✓ Kaynak kod çekildi. İndirme linkleri yukarıda.');
+    log('info', 'Not: Tam clone için tarayıcıda "Save Page As" kullan.');
+  } catch (e) {
+    log('err', 'Hata: ' + e.message);
+  }
+}
+
+/* ============================================================
+   HTTP DURUM KONTROLÜ
+   ============================================================ */
+function svcLogCheck(url) {
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  log('info', `> ${url} için HTTP durum kontrolü...`);
+  fetchTimeout(url, { method: 'HEAD' }, 8000).then(res => {
+    log('ok', `HTTP ${res.status} ${res.statusText}`);
+    log('', `Server: ${res.headers.get('server') || '-'}`);
+    log('', `Content-Type: ${res.headers.get('content-type') || '-'}`);
+    log('', `Content-Length: ${res.headers.get('content-length') || '-'}`);
+  }).catch(e => log('err', e.message));
 }
 
 /* ============================================================
@@ -1030,6 +1337,7 @@ async function svcDNS(domain) {
       log('ok', `═══ ${type} ═══`);
       if (!ans.length) log('dim', '  (kayıt yok)');
       else ans.forEach(a => log('', `  ${a.data} (TTL ${a.TTL})`));
+      await sleep(100);
     } catch (e) { log('err', `${type}: ${e.message}`); }
   }
   try {
@@ -1071,12 +1379,12 @@ async function svcGeoIP(ip) {
 }
 
 /* ============================================================
-   SUBDOMAIN
+   SUBDOMAIN — RATE LIMIT FIX
    ============================================================ */
 async function svcSubdomain(domain) {
   domain = domain.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
   const words = ['www','mail','ftp','admin','dev','test','stage','blog','forum','news','vpn','api','cdn','stats','portal','store','help','server','cloud','files','video','sso','login','auth','backup','db','sql','redis','elastic','kibana','grafana','prometheus','jenkins','gitlab','webmail','ns1','ns2','m','mobile','shop','app','dashboard','panel','cpanel','autodiscover','autoconfig'];
-  log('info', `> ${domain} için ${words.length} subdomain taranıyor...`);
+  log('info', `> ${domain} için ${words.length} subdomain taranıyor (rate-limit korumalı)...`);
   let found = 0;
   const queue = [...words];
   async function worker() {
@@ -1089,9 +1397,10 @@ async function svcSubdomain(domain) {
         const ips = (d.Answer || []).filter(a => a.type === 1).map(a => a.data);
         if (ips.length) { found++; log('ok', `✓ ${sub} → ${ips.join(', ')}`); }
       } catch {}
+      await sleep(120);
     }
   }
-  await Promise.all(Array.from({ length: 6 }, worker));
+  await Promise.all(Array.from({ length: 2 }, worker));
   log('ok', `Bulunan subdomain: ${found}`);
 }
 
@@ -1110,6 +1419,7 @@ async function svcPortScan(host) {
       if (res.ok) log('ok', `✓ ${p}/${proto.toUpperCase()} erişilebilir`);
       else log('dim', `✗ ${p} yanıt yok`);
     } catch { log('dim', `✗ ${p} zaman aşımı`); }
+    await sleep(150);
   }
 }
 
@@ -1965,11 +2275,20 @@ function renderCamPhoto(dataUrl, ts) {
     if (blobUrl.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
   };
   img.onerror = () => { if (blobUrl !== dataUrl) img.src = dataUrl; };
-  img.onclick = () => {
-    const w = window.open('', '_blank');
-    if (w) { w.document.write('<img src="' + (blobUrl || dataUrl) + '" style="max-width:100%">'); }
-  };
+  img.onclick = () => openPhotoModal(blobUrl || dataUrl);
   wrap.insertBefore(img, wrap.firstChild);
+}
+
+function openPhotoModal(src) {
+  const modal = $('photoModal');
+  const modalImg = $('photoModalImg');
+  if (modal && modalImg) {
+    modalImg.src = src;
+    modal.style.display = 'flex';
+  } else {
+    const w = window.open('', '_blank');
+    if (w) w.document.write('<img src="' + src + '" style="max-width:100%">');
+  }
 }
 
 function renderCamAudio(b64, ts) {
@@ -2221,10 +2540,7 @@ async function openHistory() {
         const img = document.createElement('img');
         img.src = rec.dataUrl;
         img.style.cssText = 'max-width:200px;border-radius:8px;margin-top:8px;cursor:pointer;border:1px solid var(--glass-border);';
-        img.onclick = () => {
-          const w = window.open('', '_blank');
-          if (w) { w.document.write('<img src="' + rec.dataUrl + '" style="max-width:100%">'); }
-        };
+        img.onclick = () => openPhotoModal(rec.dataUrl);
         div.appendChild(img);
       } else {
         const p = document.createElement('div');
@@ -2363,95 +2679,131 @@ function selectSMMService(k) {
   const box = $('smmOrderBox');
   box.innerHTML = `
     <div style="background:rgba(227,10,23,.12);border:1px solid rgba(227,10,23,.4);padding:14px;border-radius:12px;margin-bottom:12px;">
-      <div style="font-weight:700;margin-bottom:8px;">Seçilen: ${esc(s.name)} — Miktar: 100</div>
-      <form class="service-form" id="smmForm">
-        <input type="url" id="smmUrl" placeholder="${esc(s.example)}" required>
-        <button type="submit" id="smmSendBtn">GÖNDER</button>
+      <div style="font-weight:700;margin-bottom:8px;">Seçilen: ${esc(s.name)} (${esc(k)})</div>
+      <form class="service-form" id="smmOrderForm">
+        <input type="text" id="smmLink" placeholder="${esc(s.example)}" required>
+        <input type="number" id="smmQty" placeholder="Miktar (örn: 1000)" min="1" required>
+        <button type="submit">SİPARİŞ VER</button>
       </form>
     </div>
   `;
-  $('smmForm').addEventListener('submit', async e => {
+  $('smmOrderForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const url = $('smmUrl').value.trim();
-    if (!/^https?:\/\//i.test(url)) return alert('Geçerli bir http(s) linki gir!');
-    log('info', 'SMM isteği gönderiliyor: ' + url);
+    const link = $('smmLink').value.trim();
+    const qty = parseInt($('smmQty').value, 10);
+    if (!link || !qty || qty < 1) return;
+    log('info', `> Sipariş: ${s.name} — ${qty} adet`);
+    log('', `Link: ${link}`);
+    log('dim', 'Not: Bu demo panelidir. Gerçek SMM API entegrasyonu için api key gerekir.');
+    log('ok', '✓ Sipariş kaydedildi (simülasyon).');
+    HistoryDB.add({ type: 'SMM Sipariş', detail: `${s.name} x${qty} → ${link}` });
   });
 }
 
 /* ============================================================
-   MÜZİK
+   MÜZİK ÇALAR — HTML ID'lerine tam uyumlu
    ============================================================ */
-let musicObjectUrl = null;
+let musicAudio = null;
 
 function bindMusic() {
   const audio = $('bgMusic');
-  const toggle = $('musicToggle');
   const panel = $('playerPanel');
-  const playPause = $('playPauseBtn');
+  const toggle = $('musicToggle');
+  const playBtn = $('playPauseBtn');
+  const loopBtn = $('loopBtn');
+  const fileInput = $('musicFileInput');
   const speedRange = $('speedRange');
   const speedValue = $('speedValue');
-  const loopBtn = $('loopBtn');
   const volumeRange = $('volumeRange');
-  const fileInput = $('musicFileInput');
-  const progress = $('musicProgressFill');
+  const nameEl = $('musicName');
+  const progressFill = $('musicProgressFill');
 
-  toggle.addEventListener('click', () => panel.classList.toggle('open'));
-  playPause.addEventListener('click', () => {
-    if (!audio.src) { fileInput.click(); return; }
-    if (audio.paused) audio.play().catch(() => toast('Müzik başlatılamadı.'));
-    else audio.pause();
-  });
-  audio.addEventListener('play', () => playPause.textContent = '⏸');
-  audio.addEventListener('pause', () => playPause.textContent = '▶');
-  speedRange.addEventListener('input', () => {
-    audio.playbackRate = parseFloat(speedRange.value);
-    speedValue.textContent = audio.playbackRate.toFixed(1) + 'x';
-  });
-  loopBtn.addEventListener('click', () => {
-    audio.loop = !audio.loop;
-    loopBtn.classList.toggle('active', audio.loop);
-  });
-  volumeRange.addEventListener('input', () => {
+  if (!audio) return;
+
+  if (toggle && panel) {
+    toggle.addEventListener('click', () => {
+      panel.classList.toggle('open');
+    });
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', async e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try { await MusicDB.save(file, file.name); } catch {}
+      loadMusicFile(file);
+    });
+  }
+
+  if (playBtn) {
+    playBtn.addEventListener('click', () => {
+      if (!audio.src) return toast('Önce müzik seç');
+      if (audio.paused) {
+        audio.play().then(() => { playBtn.textContent = '⏸'; }).catch(() => toast('Oynatılamadı'));
+      } else {
+        audio.pause();
+        playBtn.textContent = '▶';
+      }
+    });
+  }
+
+  if (loopBtn) {
+    loopBtn.addEventListener('click', () => {
+      audio.loop = !audio.loop;
+      loopBtn.classList.toggle('active', audio.loop);
+      toast(audio.loop ? 'Tekrar açık' : 'Tekrar kapalı');
+    });
+  }
+
+  if (speedRange && speedValue) {
+    speedRange.addEventListener('input', () => {
+      const v = parseFloat(speedRange.value);
+      audio.playbackRate = v;
+      speedValue.textContent = v.toFixed(1) + 'x';
+    });
+  }
+
+  if (volumeRange) {
+    volumeRange.addEventListener('input', () => {
+      audio.volume = parseFloat(volumeRange.value);
+    });
     audio.volume = parseFloat(volumeRange.value);
-  });
-  audio.addEventListener('timeupdate', () => {
-    if (audio.duration && isFinite(audio.duration)) {
-      progress.style.width = (audio.currentTime / audio.duration * 100) + '%';
-    }
-  });
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    await useMusicBlob(file, file.name);
-    try { await MusicDB.save(file, file.name); } catch {}
-    audio.play().catch(() => {});
-  });
+  }
 
-  audio.src = 'ceza.mp3';
-  $('musicName').textContent = '🎵 ceza.mp3';
-  audio.addEventListener('error', () => {
-    if (audio.src.endsWith('ceza.mp3')) {
-      audio.src = 'muzik.mp3';
-      $('musicName').textContent = '🎵 muzik.mp3';
-      audio.load();
-    } else {
-      $('musicName').textContent = '🎵 MP3 Seç (📂)';
-    }
+  if (progressFill) {
+    audio.addEventListener('timeupdate', () => {
+      if (!audio.duration || !isFinite(audio.duration)) return;
+      const pct = (audio.currentTime / audio.duration) * 100;
+      progressFill.style.width = pct + '%';
+    });
+    audio.addEventListener('ended', () => {
+      if (!audio.loop && playBtn) playBtn.textContent = '▶';
+    });
+  }
+
+  audio.addEventListener('loadedmetadata', () => {
+    if (nameEl && audio.dataset.name) nameEl.textContent = '🎵 ' + audio.dataset.name;
   });
 }
 
-async function useMusicBlob(blob, name) {
+function loadMusicFile(file) {
   const audio = $('bgMusic');
-  if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
-  musicObjectUrl = URL.createObjectURL(blob);
-  audio.src = musicObjectUrl;
-  audio.load();
-  $('musicName').textContent = '🎵 ' + (name || 'Müzik');
+  const nameEl = $('musicName');
+  const playBtn = $('playPauseBtn');
+  if (!audio) return;
+  if (audio.src) { try { URL.revokeObjectURL(audio.src); } catch {} }
+  const url = URL.createObjectURL(file);
+  audio.src = url;
+  audio.dataset.name = file.name;
+  if (nameEl) nameEl.textContent = '🎵 ' + file.name;
+  if (playBtn) playBtn.textContent = '▶';
 }
 
 async function loadSavedMusic() {
   try {
     const rec = await MusicDB.load();
-    if (rec && rec.blob) await useMusicBlob(rec.blob, rec.name);
+    if (rec && rec.blob) {
+      loadMusicFile(new File([rec.blob], rec.name || 'track.mp3'));
+    }
   } catch {}
 }
