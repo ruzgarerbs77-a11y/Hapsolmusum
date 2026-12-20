@@ -1,4 +1,4 @@
-<!-- index.html — TAM DOSYA (v6.3) -->
+<!-- index.html — TAM DOSYA (v6.3 temiz) -->
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -18,17 +18,6 @@
 
 <div class="bg-layer"></div>
 <div class="bg-overlay"></div>
-
-<!-- HATA YAKALAYICI -->
-<script>
-window.addEventListener('error', function(e) {
-  var d = document.createElement('div');
-  d.style.cssText = 'position:fixed;top:0;left:0;right:0;background:#E30A17;color:#fff;padding:10px;z-index:99999;font-size:12px;font-family:monospace;white-space:pre-wrap;word-break:break-all;';
-  d.textContent = 'HATA: ' + e.message + ' @ ' + (e.filename || '').split('/').pop() + ':' + e.lineno;
-  if (document.body) document.body.appendChild(d);
-  else document.addEventListener('DOMContentLoaded', function() { document.body.appendChild(d); });
-});
-</script>
 
 <!-- AUTH -->
 <div id="authScreen" class="auth-screen">
@@ -187,9 +176,6 @@ window.addEventListener('error', function(e) {
     </div>
   </main>
 </div>
-
-<!-- TEST BUTONU (sorun çözülünce sil) -->
-<button onclick="alert('SERVICES:' + Object.keys(SERVICES).length + ' | openService:' + typeof openService + ' | dnsRun:' + typeof SERVICES['dns'].run + ' | menuItems:' + document.querySelectorAll('.menu-list li[data-service]').length)" style="position:fixed;top:60px;left:10px;z-index:99999;background:#E30A17;color:#fff;padding:10px 14px;border-radius:8px;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.6);">TEST</button>
 
 <!-- MUSIC PLAYER -->
 <div id="musicPlayer" class="music-player">
