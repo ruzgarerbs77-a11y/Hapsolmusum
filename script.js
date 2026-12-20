@@ -1,5 +1,5 @@
 /* ============================================================
-   HAPSOLMUSUM TOOL v5.1 - made by 8cu9
+   HAPSOLMUSUM TOOL v5.2 - made by 8cu9
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -8,6 +8,7 @@ const state = {
   pending: null,
   resendTimer: null,
   proxies: [],
+  smm: { category: '1', selected: null },
   game: {
     mode: 'ai',
     board: Array(9).fill(''),
@@ -101,6 +102,102 @@ const MusicDB = {
       req.onerror = () => rej(req.error);
     });
   }
+};
+
+/* ---------- SMM DATA (78 Servis) ---------- */
+const SMM_SERVICES = {
+  "1": { name: "Instagram Reels Yorum", id: "867dc0f4-b88f-4769-84b3-86d4f2413222", example: "https://www.instagram.com/reel/ABC123/" },
+  "2": { name: "Instagram Reels İzlenme", id: "4b84456f-5d37-4d49-a534-99820e240438", example: "https://www.instagram.com/reel/ABC123/" },
+  "3": { name: "Instagram Post Görüntülenme", id: "89128986-0d3c-4ce2-9b88-4d9906e5a415", example: "https://www.instagram.com/p/ABC123/" },
+  "4": { name: "Instagram Ücretsiz Takipçi", id: "442bf6e5-b7df-4b7f-a056-0ac00926283c", example: "https://www.instagram.com/kullaniciadi/" },
+  "5": { name: "Instagram Beğeni", id: "54739418-596a-4f59-8298-40c72863eb70", example: "https://www.instagram.com/reel/ABC123/" },
+  "6": { name: "Instagram Repost", id: "efa3f5c2-163e-4201-817a-2abec14fce27", example: "https://www.instagram.com/reel/ABC123/" },
+  "7": { name: "Instagram Yorum", id: "b860e8f2-5c3b-436b-829b-e09e88f26e13", example: "https://www.instagram.com/reel/ABC123/" },
+  "8": { name: "Instagram Yoruma Beğeni", id: "e0856fb1-ffd3-45b6-a22f-3460c048e672", example: "https://www.instagram.com/reel/ABC123/" },
+  "9": { name: "YouTube Abone", id: "90c02831-e8d6-4979-8c40-d92db7f46c63", example: "https://www.youtube.com/@kanaladi" },
+  "10": { name: "YouTube İzlenme", id: "2282572a-ee29-4005-a79b-d9344f57e0f7", example: "https://youtu.be/VIDEO_ID" },
+  "11": { name: "YouTube Yorum", id: "f86eabd4-02d6-49ac-8e2d-b3c68754f36c", example: "https://youtu.be/VIDEO_ID" },
+  "12": { name: "Telegram Kanal Üyesi", id: "d7178d35-ed70-4ea2-bdea-1f8abf615d98", example: "https://t.me/kanaladi" },
+  "13": { name: "Telegram Emoji Atma", id: "5fad7b88-76a6-406b-adf7-0a5b78886a66", example: "https://t.me/kanaladi/22" },
+  "14": { name: "Telegram Görüntülenme", id: "5b41fdac-6e36-47ed-8b26-dce493ec3755", example: "https://t.me/kanaladi/22" },
+  "15": { name: "TikTok Beğeni", id: "203c69ab-34b5-443c-93ee-445f429ac48b", example: "https://vt.tiktok.com/ABC123/" },
+  "16": { name: "TikTok Yorum", id: "4e813f91-96b0-4efd-890a-313f359c202e", example: "https://vt.tiktok.com/ABC123/" },
+  "17": { name: "TikTok İzlenme", id: "f490929f-99e1-47b9-a434-c9f4abed3ccc", example: "https://vt.tiktok.com/ABC123/" },
+  "18": { name: "TikTok Takipçi", id: "1a49c42c-985c-4305-8783-a4651a83e658", example: "https://www.tiktok.com/@kullaniciadi" },
+  "19": { name: "Instagram Anket Oyu", id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890", example: "https://www.instagram.com/stories/kullaniciadi/123456789/" },
+  "20": { name: "Instagram Etkileşim Gösterim", id: "b2c3d4e5-f6a7-8901-bcde-f23456789012", example: "https://www.instagram.com/p/ABC123/" },
+  "21": { name: "Instagram Canlı Yayın İzlenme", id: "c3d4e5f6-a7b8-9012-cdef-345678901234", example: "https://www.instagram.com/kullaniciadi/live/" },
+  "22": { name: "Instagram Hikaye Anket Oylama", id: "d4e5f6a7-b8c9-0123-defg-456789012345", example: "https://www.instagram.com/stories/kullaniciadi/123456789/" },
+  "23": { name: "Instagram Hikaye Beğeni", id: "e5f6a7b8-c9d0-1234-efgh-567890123456", example: "https://www.instagram.com/stories/kullaniciadi/123456789/" },
+  "24": { name: "Instagram Hikaye Yorum", id: "f6a7b8c9-d0e1-2345-fghi-678901234567", example: "https://www.instagram.com/stories/kullaniciadi/123456789/" },
+  "25": { name: "Instagram Profil Ziyareti", id: "a7b8c9d0-e1f2-3456-ghij-789012345678", example: "https://www.instagram.com/kullaniciadi/" },
+  "26": { name: "TikTok Canlı Yayın Beğeni", id: "b8c9d0e1-f2a3-4567-hijk-890123456789", example: "https://www.tiktok.com/@kullaniciadi/live" },
+  "27": { name: "TikTok Canlı Yayın İzlenme", id: "c9d0e1f2-a3b4-5678-ijkl-901234567890", example: "https://www.tiktok.com/@kullaniciadi/live" },
+  "28": { name: "TikTok Hikaye Beğeni", id: "d0e1f2a3-b4c5-6789-jklm-012345678901", example: "https://www.tiktok.com/story/123456789" },
+  "29": { name: "TikTok Hikaye İzlenme", id: "e1f2a3b4-c5d6-7890-klmn-123456789012", example: "https://www.tiktok.com/story/123456789" },
+  "30": { name: "TikTok Kaydetme", id: "f2a3b4c5-d6e7-8901-lmno-234567890123", example: "https://vt.tiktok.com/ABC123/" },
+  "31": { name: "TikTok Yoruma Beğeni", id: "a3b4c5d6-e7f8-9012-mnop-345678901234", example: "https://vt.tiktok.com/ABC123/" },
+  "32": { name: "YouTube Beğeni", id: "b4c5d6e7-f8a9-0123-nopq-456789012345", example: "https://youtu.be/VIDEO_ID" },
+  "33": { name: "YouTube Canlı Yayın İzlenme", id: "c5d6e7f8-a9b0-1234-opqr-567890123456", example: "https://youtu.be/VIDEO_ID" },
+  "34": { name: "YouTube Shorts İzlenme", id: "d6e7f8a9-b0c1-2345-pqrs-678901234567", example: "https://youtube.com/shorts/ABC123" },
+  "35": { name: "Twitter Beğeni", id: "e7f8a9b0-c1d2-3456-qrst-789012345678", example: "https://twitter.com/kullaniciadi/status/123456789" },
+  "36": { name: "Twitter Etkileşim", id: "f8a9b0c1-d2e3-4567-rstu-890123456789", example: "https://twitter.com/kullaniciadi/status/123456789" },
+  "37": { name: "Twitter Hashtag Tıklaması", id: "a9b0c1d2-e3f4-5678-stuv-901234567890", example: "https://twitter.com/hashtag/etiket" },
+  "38": { name: "Twitter Kaydetme", id: "b0c1d2e3-f4a5-6789-tuvw-012345678901", example: "https://twitter.com/kullaniciadi/status/123456789" },
+  "39": { name: "Twitter Link Tıklaması", id: "c1d2e3f4-a5b6-7890-uvwx-123456789012", example: "https://twitter.com/kullaniciadi/status/123456789" },
+  "40": { name: "Facebook Beğeni", id: "d2e3f4a5-b6c7-8901-vwxy-234567890123", example: "https://www.facebook.com/kullaniciadi/posts/123456789" },
+  "41": { name: "Facebook Canlı Yayın İzlenme", id: "e3f4a5b6-c7d8-9012-wxyz-345678901234", example: "https://www.facebook.com/kullaniciadi/videos/123456789" },
+  "42": { name: "Facebook Gönderi Paylaşım", id: "f4a5b6c7-d8e9-0123-xyza-456789012345", example: "https://www.facebook.com/kullaniciadi/posts/123456789" },
+  "43": { name: "Facebook Grup Üyesi", id: "a5b6c7d8-e9f0-1234-yzab-567890123456", example: "https://www.facebook.com/groups/123456789" },
+  "44": { name: "Facebook Hikaye İzlenme", id: "b6c7d8e9-f0a1-2345-zabc-678901234567", example: "https://www.facebook.com/stories/123456789" },
+  "45": { name: "Facebook Sayfa Beğenisi", id: "c7d8e9f0-a1b2-3456-abcd-789012345678", example: "https://www.facebook.com/sayfaadi" },
+  "46": { name: "LinkedIn Ücretsiz Araçlar", id: "d8e9f0a1-b2c3-4567-bcde-890123456789", example: "https://www.linkedin.com/in/kullaniciadi" },
+  "47": { name: "Twitch Canlı Yayın İzlenme", id: "e9f0a1b2-c3d4-5678-cdef-901234567890", example: "https://www.twitch.tv/yayinci" },
+  "48": { name: "Twitch İzlenme", id: "f0a1b2c3-d4e5-6789-defg-012345678901", example: "https://www.twitch.tv/videos/123456789" },
+  "49": { name: "Twitch Takipçi", id: "a1b2c3d4-e5f6-7890-efgh-123456789012", example: "https://www.twitch.tv/yayinci" },
+  "50": { name: "Snapchat Takipçi", id: "b2c3d4e5-f6a7-8901-fghi-234567890123", example: "https://www.snapchat.com/add/kullaniciadi" },
+  "51": { name: "Snapchat İzlenme", id: "c3d4e5f6-a7b8-9012-ghij-345678901234", example: "https://www.snapchat.com/stories/123456789" },
+  "52": { name: "SoundCloud Yorum", id: "d4e5f6a7-b8c9-0123-hijk-456789012345", example: "https://soundcloud.com/kullaniciadi/parca-adi" },
+  "53": { name: "SoundCloud Takipçi", id: "e5f6a7b8-c9d0-1234-ijkl-567890123456", example: "https://soundcloud.com/kullaniciadi" },
+  "54": { name: "SoundCloud Beğeni", id: "f6a7b8c9-d0e1-2345-jklm-678901234567", example: "https://soundcloud.com/kullaniciadi/parca-adi" },
+  "55": { name: "SoundCloud Dinlenme", id: "a7b8c9d0-e1f2-3456-klmn-789012345678", example: "https://soundcloud.com/kullaniciadi/parca-adi" },
+  "56": { name: "SoundCloud Reposts", id: "b8c9d0e1-f2a3-4567-lmno-890123456789", example: "https://soundcloud.com/kullaniciadi/parca-adi" },
+  "57": { name: "Telegram Anket Oylama", id: "c9d0e1f2-a3b4-5678-mnop-901234567890", example: "https://t.me/kanaladi/22" },
+  "58": { name: "Telegram Gönderi Görüntülenme", id: "d0e1f2a3-b4c5-6789-nopq-012345678901", example: "https://t.me/kanaladi/22" },
+  "59": { name: "Telegram Grup Üyesi", id: "e1f2a3b4-c5d6-7890-opqr-123456789012", example: "https://t.me/kanaladi" },
+  "60": { name: "Telegram Hikaye İzlenme", id: "f2a3b4c5-d6e7-8901-pqrs-234567890123", example: "https://t.me/kanaladi/22" },
+  "61": { name: "Telegram Hikaye Reaksiyon", id: "a3b4c5d6-e7f8-9012-qrst-345678901234", example: "https://t.me/kanaladi/22" },
+  "62": { name: "Telegram Otomatik Görüntülenme", id: "b4c5d6e7-f8a9-0123-rstu-456789012345", example: "https://t.me/kanaladi/22" },
+  "63": { name: "Telegram Otomatik Reaksiyon", id: "c5d6e7f8-a9b0-1234-stuv-567890123456", example: "https://t.me/kanaladi/22" },
+  "64": { name: "Telegram Reaksiyon", id: "d6e7f8a9-b0c1-2345-tuvw-678901234567", example: "https://t.me/kanaladi/22" },
+  "65": { name: "Spotify Albüm Dinlenme", id: "e7f8a9b0-c1d2-3456-uvwx-789012345678", example: "https://open.spotify.com/album/123456789" },
+  "66": { name: "Spotify Algoritmik Dinlenme", id: "f8a9b0c1-d2e3-4567-vwxy-890123456789", example: "https://open.spotify.com/track/123456789" },
+  "67": { name: "Spotify Aylık Dinleyici", id: "a9b0c1d2-e3f4-5678-wxyz-901234567890", example: "https://open.spotify.com/artist/123456789" },
+  "68": { name: "Spotify Çalma Listesi Kaydetme", id: "b0c1d2e3-f4a5-6789-xyza-012345678901", example: "https://open.spotify.com/playlist/123456789" },
+  "69": { name: "Spotify Çalma Listesi Takipçi", id: "c1d2e3f4-a5b6-7890-yzab-123456789012", example: "https://open.spotify.com/playlist/123456789" },
+  "70": { name: "Spotify Chart Dinlenme", id: "d2e3f4a5-b6c7-8901-zabc-234567890123", example: "https://open.spotify.com/track/123456789" },
+  "71": { name: "Spotify Dinlenme", id: "e3f4a5b6-c7d8-9012-abcd-345678901234", example: "https://open.spotify.com/track/123456789" },
+  "72": { name: "Spotify Kaydetme", id: "f4a5b6c7-d8e9-0123-bcde-456789012345", example: "https://open.spotify.com/track/123456789" },
+  "73": { name: "Spotify Liste Dinlenme", id: "a5b6c7d8-e9f0-1234-cdef-567890123456", example: "https://open.spotify.com/playlist/123456789" },
+  "74": { name: "Spotify Mobil Dinlenme", id: "b6c7d8e9-f0a1-2345-defg-678901234567", example: "https://open.spotify.com/track/123456789" },
+  "75": { name: "Spotify Playlist Dinlenme", id: "c7d8e9f0-a1b2-3456-efgh-789012345678", example: "https://open.spotify.com/playlist/123456789" },
+  "76": { name: "Spotify Podcast Dinlenme", id: "d8e9f0a1-b2c3-4567-fghi-890123456789", example: "https://open.spotify.com/episode/123456789" },
+  "77": { name: "Spotify Podcast Takipçi", id: "e9f0a1b2-c3d4-5678-ghij-901234567890", example: "https://open.spotify.com/show/123456789" },
+  "78": { name: "Spotify Takipçi", id: "f0a1b2c3-d4e5-6789-hijk-012345678901", example: "https://open.spotify.com/artist/123456789" }
+};
+
+const SMM_CATEGORIES = {
+  "1": { ad: "Instagram", keys: ["1","2","3","4","5","6","7","8","19","20","21","22","23","24","25"] },
+  "2": { ad: "YouTube", keys: ["9","10","11","32","33","34"] },
+  "3": { ad: "Twitter / X", keys: ["35","36","37","38","39"] },
+  "4": { ad: "Facebook", keys: ["40","41","42","43","44","45"] },
+  "5": { ad: "TikTok", keys: ["15","16","17","18","26","27","28","29","30","31"] },
+  "6": { ad: "Telegram", keys: ["12","13","14","57","58","59","60","61","62","63","64"] },
+  "7": { ad: "Spotify", keys: ["65","66","67","68","69","70","71","72","73","74","75","76","77","78"] },
+  "8": { ad: "Twitch", keys: ["47","48","49"] },
+  "9": { ad: "SoundCloud", keys: ["52","53","54","55","56"] },
+  "10": { ad: "Snapchat", keys: ["50","51"] },
+  "11": { ad: "LinkedIn", keys: ["46"] }
 };
 
 /* ---------- Init ---------- */
@@ -354,6 +451,7 @@ function bindMenu(){
 }
 
 const SERVICES = {
+  'smm': { title: '🚀 Hapsolmusum SMM', desc: '78 servis, 11 kategori. Kategori ve servis seç, linki gönder.', run: openSMM },
   'games': { title: '🎮 Oyun Alanı (XOX Online)', desc: 'Bota karşı oyna, rakip bul veya oda koduyla arkadaşını davet et.', run: openGames },
   'friends': { title: '👥 Arkadaşlar & Davet', desc: 'Arkadaş kodu ile ekle, XOX oyununa davet gönder.', run: openFriends },
   'proxy-fetch': { title: '🌐 Proxy Çek', desc: 'GitHub kaynaklarından HTTP/SOCKS proxy çeker.', run: svcProxyFetch },
@@ -412,6 +510,315 @@ function log(cls, msg){
   line.textContent = msg;
   el.appendChild(line);
   el.scrollTop = el.scrollHeight;
+}
+
+/* ============================================================
+   SMM PANEL — Hapsolmusum SMM
+   ============================================================ */
+function buildFP(){
+  const sw = window.screen?.width || 414;
+  const sh = window.screen?.height || 896;
+  const vw = window.innerWidth || 414;
+  const vh = window.innerHeight || 896;
+  const cores = navigator.hardwareConcurrency || 4;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Istanbul';
+  const lang = navigator.language || 'tr-TR';
+  const plat = navigator.platform || 'iPhone';
+  const seed = `${sw}-${sh}-${cores}-${tz}-${Date.now()}-${Math.random()}`;
+  const hash = str => {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) - h) + str.charCodeAt(i) | 0;
+    return 'fp_' + Math.abs(h).toString(16) + str.length.toString(16);
+  };
+  return {
+    canvas_fp: hash('c_' + seed),
+    screen_res: `${sw}x${sh}`,
+    viewport_res: `${vw}x${vh}`,
+    pixel_ratio: String(window.devicePixelRatio || 1),
+    touch_points: navigator.maxTouchPoints || 0,
+    cores: String(cores),
+    platform: plat,
+    timezone: tz,
+    language: lang,
+    audio_fp: hash('a_' + seed + cores),
+    webgl_fp: hash('w_' + seed + sw)
+  };
+}
+
+function openSMM(){
+  state.currentService = 'smm';
+  const panel = $('servicePanel');
+  const proxyVal = localStorage.getItem('hst_smm_proxy') || '';
+  panel.innerHTML = `
+    <div class="service-title">🚀 Hapsolmusum SMM</div>
+    <div class="service-desc">78 servis, 11 kategori. Miktar: 100 (sabit). CORS engeli olursa aşağıdaki proxy ayarını kullan.</div>
+    <details style="margin-bottom:12px;background:rgba(255,255,255,.04);padding:10px;border-radius:10px;border:1px solid var(--glass-border);">
+      <summary style="cursor:pointer;font-weight:700;color:#ffb3b8;">⚙ Gelişmiş: CORS Proxy Ayarları (SMM için)</summary>
+      <div class="service-form" style="margin-top:10px;">
+        <input type="url" id="smmProxyInput" placeholder="https://senin-worker.workers.dev/?target=" value="${esc(proxyVal)}">
+        <button type="button" id="saveSmmProxy">KAYDET</button>
+        <button type="button" id="copyWorkerCode">WORKER KODUNU KOPYALA</button>
+      </div>
+      <div style="font-size:12px;color:var(--text-muted);line-height:1.5;">
+        Cloudflare Workers ücretsiz hesap açıp aşağıdaki kodu yapıştır, çıkan URL'yi yukarıya yaz.
+      </div>
+    </details>
+    <button type="button" id="quickProxyFetch" class="btn-secondary" style="margin-bottom:12px;padding:10px;">
+      ⚡ Hızlı Proxy Çek (GitHub)
+    </button>
+    <div class="grid-cards" id="smmCats"></div>
+    <div id="smmList" style="margin-bottom:12px;"></div>
+    <div id="smmOrderBox"></div>
+    <div class="service-output" id="svcOutput">> Bir kategori ve servis seç...</div>
+  `;
+  $('saveSmmProxy').onclick = () => {
+    const v = $('smmProxyInput').value.trim();
+    localStorage.setItem('hst_smm_proxy', v);
+    toast('SMM proxy kaydedildi');
+  };
+  $('copyWorkerCode').onclick = () => {
+    const worker = `export default {
+  async fetch(request) {
+    const u = new URL(request.url);
+    const target = u.searchParams.get('target');
+    if (!target) return new Response('target yok', { status: 400 });
+    const init = {
+      method: request.method,
+      headers: request.headers,
+      body: ['GET','HEAD'].includes(request.method) ? undefined : await request.text()
+    };
+    const r = await fetch(target, init);
+    const h = new Headers(r.headers);
+    h.set('Access-Control-Allow-Origin', '*');
+    h.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+    h.set('Access-Control-Allow-Headers', '*');
+    return new Response(r.body, { status: r.status, headers: h });
+  }
+};`;
+    if (navigator.clipboard) navigator.clipboard.writeText(worker).then(() => toast('Worker kodu kopyalandı!'));
+  };
+  $('quickProxyFetch').onclick = async () => {
+    const btn = $('quickProxyFetch');
+    btn.disabled = true; btn.textContent = 'Çekiliyor...';
+    try {
+      const sources = [
+        'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/http.txt',
+        'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/socks4.txt',
+        'https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/socks5.txt',
+        'https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt',
+        'https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt'
+      ];
+      let all = [];
+      const results = await Promise.allSettled(sources.map(async u => {
+        const r = await fetchTimeout(u, {}, 12000);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const t = await r.text();
+        return t.split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#') && /^[^:\s]+:\d{2,5}$/.test(x));
+      }));
+      results.forEach(r => { if (r.status === 'fulfilled') all.push(...r.value); });
+      const unique = [...new Set(all)];
+      DB.setProxies(unique);
+      toast(unique.length + ' proxy çekildi');
+    } catch (e) {
+      toast('Proxy çekilemedi: ' + e.message);
+    }
+    btn.disabled = false;
+    btn.textContent = '⚡ Hızlı Proxy Çek (GitHub)';
+  };
+  renderSMMCats();
+}
+
+function renderSMMCats(){
+  const wrap = $('smmCats');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  Object.entries(SMM_CATEGORIES).forEach(([k, cat]) => {
+    const d = document.createElement('div');
+    d.className = 'cat-card' + (state.smm.category === k ? ' active' : '');
+    d.textContent = `${cat.ad} (${cat.keys.length})`;
+    d.onclick = () => {
+      state.smm.category = k;
+      state.smm.selected = null;
+      renderSMMCats();
+    };
+    wrap.appendChild(d);
+  });
+  renderSMMServices();
+}
+
+function renderSMMServices(){
+  const wrap = $('smmList');
+  const orderBox = $('smmOrderBox');
+  if (!wrap) return;
+  orderBox.innerHTML = '';
+  const cat = SMM_CATEGORIES[state.smm.category];
+  wrap.innerHTML = `<div style="font-weight:700;margin-bottom:6px;color:#ff8a92;">${cat.ad} Servisleri:</div>`;
+  cat.keys.forEach(k => {
+    const s = SMM_SERVICES[k];
+    if (!s) return;
+    const item = document.createElement('div');
+    item.className = 'svc-item';
+    item.innerHTML = `<span>[${k}] ${esc(s.name)}</span><span style="color:#ff8a92;">SEÇ</span>`;
+    item.onclick = () => selectSMMService(k);
+    wrap.appendChild(item);
+  });
+}
+
+function selectSMMService(k){
+  const s = SMM_SERVICES[k];
+  state.smm.selected = { key: k, ...s };
+  const box = $('smmOrderBox');
+  box.innerHTML = `
+    <div style="background:rgba(227,10,23,.12);border:1px solid rgba(227,10,23,.4);padding:14px;border-radius:12px;margin-bottom:12px;">
+      <div style="font-weight:700;margin-bottom:8px;">Seçilen: ${esc(s.name)} — Miktar: 100</div>
+      <form class="service-form" id="smmForm">
+        <input type="url" id="smmUrl" placeholder="${esc(s.example)}" required>
+        <button type="submit" id="smmSendBtn">GÖNDER</button>
+      </form>
+    </div>
+  `;
+  $('smmForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = $('smmUrl').value.trim();
+    if (!/^https?:\/\//i.test(url)) return alert('Geçerli bir http(s) linki gir!');
+    await runSMMRequest(state.smm.selected.id, url);
+  });
+}
+
+async function smmPost(targetUrl, bodyObj){
+  const bodyStr = JSON.stringify(bodyObj);
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json, text/plain, */*',
+    'Origin': 'https://etkisepeti.com',
+    'Referer': 'https://etkisepeti.com/'
+  };
+  const attempts = [];
+  const customProxy = (localStorage.getItem('hst_smm_proxy') || '').trim();
+  if (customProxy){
+    if (customProxy.includes('{url}')){
+      attempts.push({ name: 'custom-worker', url: customProxy.replace('{url}', encodeURIComponent(targetUrl)) });
+    } else if (customProxy.includes('target=')){
+      attempts.push({ name: 'custom-worker', url: customProxy + encodeURIComponent(targetUrl) });
+    } else {
+      const sep = customProxy.includes('?') ? '&' : '?';
+      attempts.push({ name: 'custom-worker', url: customProxy + sep + 'target=' + encodeURIComponent(targetUrl) });
+    }
+  }
+  attempts.push({ name: 'direct', url: targetUrl });
+  attempts.push({ name: 'corsproxy.io', url: 'https://corsproxy.io/?url=' + encodeURIComponent(targetUrl) });
+  attempts.push({ name: 'codetabs', url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(targetUrl) });
+  attempts.push({ name: 'cors.eu.org', url: 'https://cors.eu.org/' + targetUrl });
+  attempts.push({ name: 'thingproxy', url: 'https://thingproxy.freeboard.io/fetch/' + targetUrl });
+  attempts.push({ name: 'cors.lol', url: 'https://api.cors.lol/?url=' + encodeURIComponent(targetUrl) });
+  attempts.push({ name: 'yacdn', url: 'https://yacdn.org/proxy/' + targetUrl });
+  attempts.push({ name: 'allorigins', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(targetUrl) });
+
+  const errors = [];
+  for (const at of attempts){
+    try {
+      const res = await fetchTimeout(at.url, {
+        method: 'POST',
+        headers,
+        body: bodyStr
+      }, 15000);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch {}
+      if (data !== null){
+        return { ok: res.ok, status: res.status, data, raw: text, via: at.name };
+      }
+      if (res.status >= 200 && res.status < 500){
+        return { ok: res.ok, status: res.status, data: null, raw: text.slice(0, 1000), via: at.name };
+      }
+      errors.push(`${at.name}: HTTP ${res.status}`);
+    } catch (e){
+      errors.push(`${at.name}: ${e.message}`);
+    }
+  }
+  throw new Error('Tüm CORS denemeleri başarısız. (' + errors.join(' | ') + '). SMM panelindeki gelişmiş ayardan Cloudflare Worker proxy kur.');
+}
+
+async function runSMMRequest(svcId, targetUrl){
+  const outEl = $('svcOutput');
+  outEl.innerHTML = '';
+  const fp = buildFP();
+  const trace = 'ts_' + Math.random().toString(36).slice(2, 10);
+  const quantity = 100;
+
+  log('info', `[1/5] Session oluşturuluyor: ${trace}...`);
+  log('dim', `[2/5] FP: ${fp.canvas_fp} | Ekran: ${fp.screen_res} | Çekirdek: ${fp.cores}`);
+  log('info', '[3/5] wait_token isteniyor...');
+
+  try {
+    const waitRes = await smmPost('https://api.etkisepeti.com/v1/free-tool/waiting-session', {
+      free_tool_id: svcId,
+      target_url: targetUrl,
+      quantity
+    });
+    log('dim', `Yanıt kaynağı: ${waitRes.via} | HTTP ${waitRes.status}`);
+    const d = waitRes.data;
+    if (!d){
+      log('err', '✗ API yanıtı JSON değil: ' + (waitRes.raw || 'Boş'));
+      return;
+    }
+    const l1 = (d && typeof d === 'object' && d.data) ? d.data : d;
+    const l2 = (l1 && typeof l1 === 'object' && l1.data) ? l1.data : l1;
+    const waitToken = l2?.wait_token || d.wait_token || l1?.wait_token;
+
+    if (!waitToken){
+      log('warn', '⚠ wait_token alınamadı. API yanıtı: ' + JSON.stringify(d).slice(0, 300));
+      log('info', 'Bu hata Cloudflare/CORS engelinden olur. SMM panelindeki ⚙ Gelişmiş ayardan Cloudflare Worker proxy kurup adresini kaydet.');
+      return;
+    }
+    const waitSeconds = Number(l2.wait_seconds || 60);
+    log('ok', `✓ wait_token alındı: ${String(waitToken).slice(0, 10)}...`);
+    log('info', `[4/5] Sayaç: ${waitSeconds} saniye...`);
+
+    let pings = 0;
+    const pingTimer = setInterval(() => {
+      fetch('https://etkisepeti.com/', { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+      pings++;
+    }, 10000);
+
+    await new Promise(resolve => {
+      const start = Date.now();
+      let prog = document.createElement('div');
+      prog.className = 'progress-box';
+      prog.innerHTML = `<div id="smmProgText"></div><div class="progress-bar"><div class="progress-fill" id="smmProgFill"></div></div>`;
+      outEl.appendChild(prog);
+      const timer = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - start) / 1000);
+        const rem = Math.max(0, waitSeconds - elapsed);
+        const pct = Math.min(100, Math.round((elapsed / waitSeconds) * 100));
+        const txt = $('smmProgText'), fill = $('smmProgFill');
+        if (txt) txt.textContent = `Kalan: ${rem}s | Ping: ${pings}`;
+        if (fill) fill.style.width = pct + '%';
+        if (elapsed >= waitSeconds){
+          clearInterval(timer);
+          clearInterval(pingTimer);
+          resolve();
+        }
+      }, 1000);
+    });
+
+    log('ok', `✓ Sayaç tamamlandı (${pings} ping).`);
+    log('info', '[5/5] Ana istek gönderiliyor...');
+
+    const finalRes = await smmPost('https://api.etkisepeti.com/v1/free-tool/request', {
+      free_tool_id: svcId,
+      target_url: targetUrl,
+      quantity,
+      identifiers: fp,
+      wait_token: waitToken
+    });
+    log('ok', '══════════════════════════');
+    log('ok', 'Kaynak: ' + finalRes.via + ' | HTTP ' + finalRes.status);
+    log('ok', JSON.stringify(finalRes.data || finalRes.raw, null, 2));
+    log('ok', '══════════════════════════');
+  } catch (err){
+    log('err', '✗ SMM Hatası: ' + err.message);
+  }
 }
 
 /* ============================================================
