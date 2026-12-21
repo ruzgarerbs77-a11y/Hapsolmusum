@@ -1,5 +1,5 @@
 /* ============================================================
-   script.js — TAM DOSYA (v6.7 — kamera + site-clone fix)
+   script.js — TAM DOSYA (v6.8 — XHR clone + müzik listesi)
    ============================================================ */
 
 const $ = id => document.getElementById(id);
@@ -539,7 +539,7 @@ const SERVICES = {
   'proxy-check': { title: '✓ Proxy Listesi', desc: 'Kaydedilen proxy listesini görüntüle ve indir.', run: svcProxyList },
   'username-fast': { title: '👤 Username Check (Hızlı)', desc: '100+ platformda paralel hızlı kullanıcı adı araması.', input: true, placeholder: 'kullaniciadi', run: svcUsernameFast },
   'telegram-check': { title: '✈️ Telegram Kullanıcı Adı', desc: 't.me üzerinden kullanıcı adı kontrolü (API\'siz).', input: true, placeholder: 'Hapsoimusum', run: svcTelegramCheck },
-  'site-clone': { title: '📋 Site Kaynak Kodu Çek', desc: 'HTML + CSS + JS linklerini çeker, HTML\'i indirir. CORS relay kullanır.', input: true, placeholder: 'https://ornek.com', run: svcSiteClone },
+  'site-clone': { title: '📋 Site Kaynak Kodu Çek', desc: 'HTML + CSS + JS linklerini çeker, HTML\'i indirir. XHR relay kullanır.', input: true, placeholder: 'https://ornek.com', run: svcSiteClone },
   'dns': { title: '🔍 DNS + WHOIS', desc: 'Domain DNS kayıtları ve WHOIS/RDAP bilgisi.', input: true, placeholder: 'ornek.com', run: svcDNS },
   'geoip': { title: '📍 IP Geolocation', desc: 'IP lokasyon, ISP, ASN ve harita linki.', input: true, placeholder: '8.8.8.8', run: svcGeoIP },
   'subdomain': { title: '🌳 Subdomain Enum', desc: 'Alt alan adlarını tarar (DoH).', input: true, placeholder: 'ornek.com', run: svcSubdomain },
@@ -1082,11 +1082,28 @@ async function svcSiteClone(url) {
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
   log('info', `> ${url} kaynak kodu çekiliyor...`);
 
+  function xhrFetch(targetUrl, timeout = 20000) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('GET', targetUrl, true);
+      xhr.timeout = timeout;
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 400) resolve(xhr.responseText);
+        else reject(new Error('HTTP ' + xhr.status));
+      };
+      xhr.onerror = () => reject(new Error('XHR network error'));
+      xhr.ontimeout = () => reject(new Error('XHR timeout'));
+      xhr.send();
+    });
+  }
+
   const relays = [
     { name: 'codetabs', url: 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url) },
     { name: 'allorigins', url: 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url) },
+    { name: 'allorigins-get', url: 'https://api.allorigins.win/get?url=' + encodeURIComponent(url) },
     { name: 'corsproxy', url: 'https://corsproxy.io/?url=' + encodeURIComponent(url) },
-    { name: 'thingproxy', url: 'https://thingproxy.freeboard.io/fetch/' + url }
+    { name: 'thingproxy', url: 'https://thingproxy.freeboard.io/fetch/' + url },
+    { name: 'cors.eu.org', url: 'https://cors.eu.org/' + url }
   ];
 
   let html = null;
@@ -1096,9 +1113,13 @@ async function svcSiteClone(url) {
   for (const r of relays) {
     log('dim', `Deniyor: ${r.name}...`);
     try {
-      const res = await fetchTimeout(r.url, {}, 20000);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const text = await res.text();
+      let text = await xhrFetch(r.url, 20000);
+      if (r.name === 'allorigins-get') {
+        try {
+          const j = JSON.parse(text);
+          if (j && j.contents) text = j.contents;
+        } catch {}
+      }
       if (text && text.length > 100) {
         html = text;
         usedRelay = r.name;
@@ -1144,8 +1165,7 @@ async function svcSiteClone(url) {
     else if (cssUrl.startsWith('/')) cssUrl = new URL(url).origin + cssUrl;
     else if (!cssUrl.startsWith('http')) cssUrl = new URL(cssUrl, url).href;
     try {
-      const r = await fetchTimeout('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(cssUrl), {}, 10000);
-      const css = await r.text();
+      const css = await xhrFetch('https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(cssUrl), 10000);
       if (css && css.length > 10) {
         const b = new Blob([css], { type: 'text/css' });
         const u = URL.createObjectURL(b);
@@ -2619,25 +2639,49 @@ function selectSMMService(k) {
   });
 }
 
+/* ============================================================
+   MÜZİK — playlist + sonraki butonu, dosya seç kaldırıldı
+   ============================================================ */
 let musicObjectUrl = null;
+let musicPlaylist = ['ceza.mp3', 'muzik.mp3'];
+let musicIndex = 0;
 
 function bindMusic() {
   const audio = $('bgMusic');
   const toggle = $('musicToggle');
   const panel = $('playerPanel');
   const playPause = $('playPauseBtn');
+  const nextBtn = $('nextBtn');
   const speedRange = $('speedRange');
   const speedValue = $('speedValue');
   const loopBtn = $('loopBtn');
   const volumeRange = $('volumeRange');
-  const fileInput = $('musicFileInput');
   const progress = $('musicProgressFill');
+
+  try {
+    const saved = JSON.parse(localStorage.getItem('hst_music_list') || 'null');
+    if (Array.isArray(saved) && saved.length) musicPlaylist = saved;
+  } catch {}
+
+  const loadTrack = (idx) => {
+    if (idx < 0) idx = musicPlaylist.length - 1;
+    if (idx >= musicPlaylist.length) idx = 0;
+    musicIndex = idx;
+    const name = musicPlaylist[idx];
+    audio.src = name;
+    audio.load();
+    $('musicName').textContent = '🎵 ' + name;
+    audio.play().catch(() => {});
+  };
 
   toggle.addEventListener('click', () => panel.classList.toggle('open'));
   playPause.addEventListener('click', () => {
-    if (!audio.src) { fileInput.click(); return; }
+    if (!audio.src) { loadTrack(0); return; }
     if (audio.paused) audio.play().catch(() => toast('Müzik başlatılamadı.'));
     else audio.pause();
+  });
+  nextBtn.addEventListener('click', () => {
+    loadTrack(musicIndex + 1);
   });
   audio.addEventListener('play', () => playPause.textContent = '⏸');
   audio.addEventListener('pause', () => playPause.textContent = '▶');
@@ -2657,25 +2701,19 @@ function bindMusic() {
       progress.style.width = (audio.currentTime / audio.duration * 100) + '%';
     }
   });
-  fileInput.addEventListener('change', async () => {
-    const file = fileInput.files && fileInput.files[0];
-    if (!file) return;
-    await useMusicBlob(file, file.name);
-    try { await MusicDB.save(file, file.name); } catch {}
-    audio.play().catch(() => {});
+  audio.addEventListener('ended', () => {
+    if (!audio.loop) loadTrack(musicIndex + 1);
   });
-
-  audio.src = 'ceza.mp3';
-  $('musicName').textContent = '🎵 ceza.mp3';
   audio.addEventListener('error', () => {
-    if (audio.src.endsWith('ceza.mp3')) {
-      audio.src = 'muzik.mp3';
-      $('musicName').textContent = '🎵 muzik.mp3';
-      audio.load();
+    if (musicPlaylist.length > 1) {
+      const nextIdx = (musicIndex + 1) % musicPlaylist.length;
+      if (nextIdx !== musicIndex) loadTrack(nextIdx);
     } else {
-      $('musicName').textContent = '🎵 MP3 Seç (📂)';
+      $('musicName').textContent = '🎵 Şarkı yüklenemedi';
     }
   });
+
+  loadTrack(0);
 }
 
 async function useMusicBlob(blob, name) {
